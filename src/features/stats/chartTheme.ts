@@ -4,7 +4,7 @@ import { useTheme } from '../../hooks/useUi'
  * SVG chart colors per theme. Recharts writes colors into presentation attributes, where CSS
  * variables aren't reliable, so the values are resolved here instead of in index.css.
  *
- * Validated with the dataviz palette checker against the card surfaces (#f6f7f5 / #23282b):
+ * Validated with the dataviz palette checker against the card surfaces (#f6f7f5 / #171e2e):
  * the light accent is a darker mustard step of the plate yellow, because #f2c200 on a light
  * surface falls below the 3:1 contrast minimum for data marks.
  */
@@ -25,9 +25,9 @@ const DARK: typeof LIGHT = {
   accent: '#f2c200',
   accentSoft: '#6a5a1c',
   areaOpacity: 0.1,
-  surface: '#23282b',
-  grid: '#343a3e',
-  axis: '#8b9399',
+  surface: '#171e2e',
+  grid: '#2a3346',
+  axis: '#8b95aa',
   cursor: 'rgba(255, 255, 255, 0.06)',
   heat: ['rgba(255, 255, 255, 0.07)', '#4a3e12', '#7a6414', '#b89300', '#f2c200'],
 }

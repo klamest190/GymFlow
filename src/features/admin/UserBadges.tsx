@@ -17,7 +17,7 @@ export function UserAvatar({ user, size = 'md' }: { user: UserProfile; size?: 'm
     <span
       className={`grid shrink-0 place-items-center headline rounded-full ${
         size === 'lg' ? 'size-16 text-[25px]' : 'size-10 text-[16px]'
-      } ${admin ? 'bg-fg text-bg' : 'bg-sunken text-fg'} ${user.status === 'disabled' ? 'opacity-50' : ''}`}
+      } ${admin ? 'bg-fg text-bg dark:bg-surface-solid dark:text-fg dark:ring-2 dark:ring-fg/50' : 'bg-sunken text-fg'} ${user.status === 'disabled' ? 'opacity-50' : ''}`}
       aria-hidden
     >
       {initials(user)}

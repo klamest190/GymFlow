@@ -42,14 +42,17 @@
   color-scheme: light;
 }
 
+/* "Nachttraining", the default: the gym after dark, a night-blue graphite sky with a quiet field
+   of stars behind solid steel surfaces. Plate yellow stays the one accent, like the light on.
+   Contrast checked: text 14:1 and muted 6.4:1 on --surface, region colors ≥ 3.7:1 as marks. */
 .dark {
-  --bg: #16191b;
-  --surface: #23282b;
-  --surface-solid: #23282b; /* steel, dark */
+  --bg: #0c1120; /* night sky */
+  --surface: #171e2e;
+  --surface-solid: #171e2e; /* steel at night */
   --surface-sunken: rgb(255 255 255 / 0.06);
   --line: rgb(255 255 255 / 0.09);
-  --text: #eef0ee;
-  --muted: #9aa2a8;
+  --text: #e8ecf4;
+  --muted: #97a1b5;
   --accent: #f2c200;
   --accent-fg: #f2c200;
   --accent-mark: #f2c200;
@@ -64,15 +67,24 @@
   --region-legs: #1f9480;
   --shadow-color: 0 0 0;
   --shadow-strength: 0.5;
-  --figure-body: #c9ced1;
-  --figure-gap: #303538;
+  --figure-body: #c8cedb;
+  --figure-gap: #252c3b;
   --figure-sheen: rgb(255 255 255 / 0.32);
   --figure-shadow: rgb(0 0 0 / 0.32);
   --figure-highlight: #f2c200;
   --figure-highlight-soft: #7d6a1f;
   --figure-gear: #f4f5f3;
-  --figure-ground: #41474b;
+  --figure-ground: #3a4257;
   color-scheme: dark;
+}
+
+/* The night sky: two star tiles of different sizes on top of each other, so the field never
+   visibly repeats. Static on purpose; only the light theme goes without it. */
+@utility starry {
+  .dark & {
+    background-image: url('./assets/stars-near.svg'), url('./assets/stars-far.svg');
+    background-size: 520px 520px, 760px 760px;
+  }
 }
 
 @theme inline {

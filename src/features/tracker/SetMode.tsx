@@ -50,7 +50,7 @@ export function SetModeScreen({ open, label, viewKey, children }: { open: boolea
           animate={{ opacity: 1, y: 0 }}
           exit={{ opacity: 0, y: 24, transition: fade }}
           transition={settle}
-          className="fixed inset-0 z-50 overflow-y-auto overscroll-contain bg-bg outline-none"
+          className="starry fixed inset-0 z-50 overflow-y-auto overscroll-contain bg-bg outline-none"
         >
           <AnimatePresence mode="wait" initial={false}>
             <m.div

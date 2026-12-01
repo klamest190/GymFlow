@@ -17,7 +17,8 @@ export const useIsTouch = () => useMediaQuery('(pointer: coarse)')
 
 // ─── Theme ───────────────────────────────────────────────────────────────────
 // The preference lives in localStorage (per device) and is applied before first paint by the
-// inline script in index.html. 'system' follows the OS setting live.
+// inline script in index.html. Without a stored choice it is 'dark' ("Nachttraining"); 'system'
+// follows the OS setting live.
 
 export type ThemePreference = 'light' | 'dark' | 'system'
 
@@ -27,9 +28,10 @@ const darkQuery = window.matchMedia('(prefers-color-scheme: dark)')
 function readStoredPreference(): ThemePreference {
   try {
     const stored = localStorage.getItem(THEME_KEY)
-    return stored === 'light' || stored === 'dark' ? stored : 'system'
+    // Without a choice the app starts in the dark "Nachttraining" theme.
+    return stored === 'light' || stored === 'dark' || stored === 'system' ? stored : 'dark'
   } catch {
-    return 'system'
+    return 'dark'
   }
 }
 
@@ -39,7 +41,7 @@ const preferenceListeners = new Set<() => void>()
 function applyTheme() {
   const dark = themePreference === 'system' ? darkQuery.matches : themePreference === 'dark'
   document.documentElement.classList.toggle('dark', dark)
-  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', dark ? '#0a0a0b' : '#f2f2f7')
+  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', dark ? '#0c1120' : '#e8eae7')
 }
 
 darkQuery.addEventListener('change', () => themePreference === 'system' && applyTheme())
@@ -47,8 +49,7 @@ darkQuery.addEventListener('change', () => themePreference === 'system' && apply
 function setThemePreference(next: ThemePreference) {
   themePreference = next
   try {
-    if (next === 'system') localStorage.removeItem(THEME_KEY)
-    else localStorage.setItem(THEME_KEY, next)
+    localStorage.setItem(THEME_KEY, next)
   } catch {
     // Ignore: the theme just won't persist.
   }

@@ -8,7 +8,7 @@
     <meta name="description" content="GymFlow – Workouts tracken, Fortschritt sehen." />
     <meta name="apple-mobile-web-app-title" content="GymFlow" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-    <meta name="theme-color" content="#16191b" />
+    <meta name="theme-color" content="#0c1120" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -18,14 +18,14 @@
     <script>
       // Apply the theme before first paint to avoid a light/dark flash.
       try {
-        // 'light' | 'dark'; anything else (incl. no value) means "follow the system".
+        // 'light' | 'dark' | 'system'; no value means the default, the dark "Nachttraining".
         const stored = localStorage.getItem('gymflow:theme')
-        const dark = stored === 'light' || stored === 'dark' ? stored === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches
+        const dark = stored === 'light' ? false : stored === 'system' ? matchMedia('(prefers-color-scheme: dark)').matches : true
         document.documentElement.classList.toggle('dark', dark)
       } catch {}
     </script>
   </head>
-  <body>
+  <body class="starry">
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>

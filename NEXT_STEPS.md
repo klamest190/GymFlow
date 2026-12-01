@@ -72,10 +72,27 @@ npm run dev
 | **Zweisprachig** (26./27.11.) | ✅ Deutsch und Englisch, umschaltbar im Profil, ohne Einstellung nach Browsersprache. Alle Texte in `src/i18n/messages`, englische Übungstexte in `src/data/exercises.en.ts`; auch Seitenbeschreibung und Installations-Manifest folgen der Sprache. Neue Texte immer in beiden Sprachen anlegen. 323 Unit-Tests |
 | **Vorlagen für alle Übungen** (27.11.) | ✅ „Profi: Ganzkörper“ (Thrusters, bulgarische Kniebeugen, Renegade Rows, Arnold Press, V-Ups) und „Ohne Hanteln: Drücken & Core“ (Liegestütze, Pike- und Diamond-Liegestütze, V-Ups). Ein Test sorgt dafür, dass jede Katalogübung in mindestens einer Vorlage steht |
 | **Satz-Modus** (01.12.) | ✅ „Welle starten“ öffnet einen Vollbild-Screen ohne Tab-Leiste: große Figur, Wiederholungszähler, „Heben“/„Senken“ mit Atemhinweis, Welle über die volle Breite. Nach der letzten Wiederholung wird derselbe Screen zur Pause: der abgehakte Satz schlägt einmal gestanzt ein, die Pause läuft als Scheibe mit gelbem Rand, −15/+15 sitzen wie Verschlüsse links und rechts. Darunter der nächste Satz mit Steppern und „Satz n starten“ (startet die nächste Welle und beendet die Pause); „Zurück zum Tag“ oder Escape lässt die Pause in der Leiste weiterlaufen. Auf kurzen Screens (≤ 720 px) wird die Welle flacher, damit die Buttons ohne Scrollen sichtbar bleiben. Ein Satz ohne Welle läuft wie bisher in der Karte. Neuer E2E-Test |
+| **Ruhigerer offener Satz** (01.12.) | ✅ Stepper mit Kontur statt schwarzer Füllung, damit „Satz abhaken“ die einzige dunkle Fläche bleibt. Das Rändelmuster nur noch als Griffband oben am offenen Satz. Statt Wellenvorschau und zweitem Button eine Zeile „Welle starten“ mit Figur und Tempo, die den Satz-Modus öffnet. Abgehakte Sätze ohne eigenen Mülleimer: löschen nach Antippen des Satzes. Kopf von „Heute“ ohne Farbschema-Taste (bleibt im Profil) und ohne Datumszeile; die Woche zeigt den Monat des gewählten Tages (vorher stand über der Woche vom 30.11. bis 6.12. am 1.12. „November“) |
+| **Profil neu geordnet** (01.12.) | ✅ Name und Benutzername direkt auf dem Grund statt in einer Karte; „Passwort ändern“ und „Abmelden“ (Gast: beenden, löschen) als Zeilen im neuen Abschnitt „Konto“ ganz unten. Level-Karte: Rang als Text, Rang-Scheibe und Rangleiter in massiven Metallfarben statt Verläufen (`fill` in `data/ranks.ts`, gilt auch für die Level-Marke im Admin), XP-Quellen als ruhige Zahlen statt vier Kacheln. Erfolge als Reihe gestanzter Medaillen mit Fortschrittsring; ein Tipp zeigt Beschreibung und Fortschritt, vorgewählt ist der Erfolg, der am nächsten dran ist |
+| **Nachttraining** (01.12.) | ✅ Dunkel ist jetzt der Standard (ohne gespeicherte Wahl), Hell und System bleiben im Profil wählbar. Nachtblau-Graphit (`#0c1120`) mit einem ruhigen Sternenfeld aus zwei SVG-Kacheln (`src/assets/stars-*.svg`, Utility `starry` auf `body` und im Satz-Modus), Funkelsterne nur im Seitenrand. Karten bleiben massiv, Gelb der einzige Akzent. Kontraste geprüft (Text 14:1, gedämpft 6,4:1, Regionsfarben ≥ 3,7:1). Theme-Color, Manifeste und Diagrammfarben angepasst |
 
 ### Behobener Fehler (19.10.)
 
 Beim allerersten Start eines neuen Nutzers erzeugte die App zwei anonyme Konten, weil `signIn()` doppelt lief (React StrictMode). Danach merkte sie sich das falsche, und Firestore lehnte alle Lese- und Schreibzugriffe ab, bis die Seite neu geladen wurde. `signIn()` war danach idempotent. Das Gast-Login wurde inzwischen durch E-Mail/Passwort ersetzt; der `AuthProvider` legt keine Konten mehr selbst an, damit kann der Fehler nicht wieder auftreten.
+
+## Offen: Design auf 10/10 (Schritte 4 und 5, geplant für 02.12.)
+
+Aus dem Design-Review vom 01.12. (Schritte 1 bis 3 und „Nachttraining“ sind erledigt).
+
+- [ ] **Schritt 4, Statistik:**
+  - Neue Nutzer sehen heute fast nur leere Diagramme (ein Balken, ein Punkt, dreimal „Vorwoche: –“). Solange die Daten für eine Kurve nicht reichen, einen klaren Startzustand zeigen statt leerer Achsen.
+  - Die Balken der Muskelgruppen in der Farbe ihrer Region (heute: Punkt blau, Balken senffarben).
+- [ ] **Schritt 5, Konsistenz-Runde:**
+  - Filter-Chips überall gleich: im Katalog mit Punkt und „Alle Muskeln“, in der Übungsauswahl ohne Punkt und „Alle“.
+  - Chips bis an den Bildschirmrand scrollen lassen; im Katalog steckt die Suche in einer Karte und die Chips werden abgeschnitten („Schulte…“).
+  - Abkürzungen ausschreiben („Mal in 90 T.“ im Übungsdetail).
+  - „1 Wiederholungen“ im Vorlesetext eines Satzes (Einzahl).
+  - Zum Schluss alle Screens in 360 px, hell und dunkel, mit Screenshots prüfen.
 
 ## Offen: Kernablauf auf dem iPhone prüfen (Teilprojekt 2)
 
@@ -141,11 +158,11 @@ Beim allerersten Start eines neuen Nutzers erzeugte die App zwei anonyme Konten,
 
 Damit neue Screens im Stil bleiben. Tokens in `src/index.css`, Bewegung in `src/lib/motion.ts`.
 
-- **Farben:** Kreide-Grund `#e8eae7`, Graphit-Text, Stahl-Flächen. **Ein Akzent: Scheiben-Gelb `#f2c200`**, nur als Fläche. Als Text immer `text-accent-fg` (dunkles Senf im hellen Modus), als kleine Markierung ohne Text daneben `bg-accent-mark` (≥ 3:1). Rote Flächen mit weißem Inhalt nutzen `bg-danger-fill`.
+- **Farben:** Standard ist „Nachttraining“: Nachtblau-Graphit `#0c1120` mit ruhigem Sternenfeld (nur im Dunkelmodus, statisch, Funkelsterne nur im Seitenrand, nie hinter Text). Hell: Kreide-Grund `#e8eae7`, Graphit-Text, Stahl-Flächen, ohne Sterne. **Ein Akzent: Scheiben-Gelb `#f2c200`**, nur als Fläche. Als Text immer `text-accent-fg` (dunkles Senf im hellen Modus), als kleine Markierung ohne Text daneben `bg-accent-mark` (≥ 3:1). Rote Flächen mit weißem Inhalt nutzen `bg-danger-fill`.
 - **Graphit heißt Auswahl, Gelb heißt Aktion oder Fortschritt.** Gewählte Tage, Filter und Segmente sind `bg-fg text-bg`. Gelb tragen nur Haupt-Buttons, Fortschrittsbalken, Trainingstage und der aktive Tab-Strich. Pro Screen höchstens eine gelbe Fläche, die ins Auge springt.
 - **Muskelgruppen** sind nach vier Körperregionen eingefärbt (Drücken, Ziehen, Rumpf, Beine) in Wettkampf-Scheibenfarben, immer mit dem Namen daneben. Zwölf eigene Farben wären nicht unterscheidbar. Neue Farben vorher mit dem Paletten-Validator prüfen (Farbenblindheit, Kontrast).
 - **Icons:** Tab-Leiste mit eigenen Icons in `src/components/icons/TabIcons.tsx` (24er-Raster, runde Enden wie Lucide); sonst Lucide.
 - **Schrift:** nur Archivo. `headline` für Titel (schmal, fett), `numeral` für Zahlen (noch schmaler, gestanzt), sonst normale Breite. Labels in normaler Schreibung, keine GROSSBUCHSTABEN mit Sperrung, keine Ketten mit Mittelpunkten („A · B · C“), sondern Sätze oder Kommas.
 - **Flächen:** massiv, kein Glas, kein Glow. Radien nach Rang: Flächen 20 px (`rounded-3xl`), Steuerelemente 12 px (`rounded-xl`), Sheets 28 px. Pillenform nur für Filter und Chips. Nicht alles ist eine Karte: Zusammenfassungen stehen direkt auf dem Grund, Einstellungen als Zeilen (`SettingsList`/`SettingRow`).
-- **Einziges Ornament:** das Rändelmuster (`knurl`) wie am Hantelgriff, nur am aktiven Satz, am Wochenziel und am XP-Balken.
+- **Einziges Ornament:** das Rändelmuster (`knurl`) wie am Hantelgriff, nur als Griffband oben am offenen Satz, am Wochenziel und am XP-Balken. Nie als Hintergrund ganzer Flächen.
 - **Bewegung:** nur die Presets `snap` (Reaktion auf Tipp), `settle` (Umstellungen), `fade`, `reveal` (Aufklappen). Keine Federn, die nachwippen, keine gestaffelten Einblendungen, kein Hover-Lift. Nur `transform` und `opacity` animieren; `layout="position"` statt vollem `layout`, sonst verzerren Karten oder springen beim Neu-Rendern. `MotionConfig reducedMotion="user"` respektiert „Bewegung reduzieren“. Einziger Moment ohne Tipp als Auslöser: der abgehakte Satz im Satz-Modus, der einmal gestanzt einschlägt.

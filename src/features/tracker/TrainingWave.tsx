@@ -2,7 +2,7 @@ import { m, useAnimationFrame, useMotionValue, useReducedMotion, useTransform, t
 import { Play, Square } from 'lucide-react'
 import { Suspense, useEffect, useId, useMemo, useRef, useState } from 'react'
 import { LazyWaveFigure } from '../exercises/animation/lazyFigures'
-import { haptic } from '../../hooks/useUi'
+import { haptic, useMediaQuery } from '../../hooks/useUi'
 import { useWakeLock } from '../../hooks/useWakeLock'
 import { snap } from '../../lib/motion'
 import { playCountdownTick, playWaveDone, playWaveStart, playWaveTurn, unlockAudio } from '../../lib/sound'
@@ -20,11 +20,24 @@ import {
   type WavePlan,
 } from '../../lib/tempoWave'
 
-const HEIGHT = 96
-const GEOMETRY: WaveGeometry = { pxPerSecond: 40, top: 14, bottom: HEIGHT - 14 }
-/** The dot stays here while the wave runs through under it. */
-const DOT_X = 64
-/** Wave drawn behind and ahead of the current repetition; ahead covers the widest card. */
+/**
+ * The strip in the card (`sm`) and in the set mode, where it runs across the whole screen (`lg`,
+ * or `md` on short screens, so the buttons below stay in view). The dot stays at `dotX` while the
+ * wave runs through under it.
+ */
+const TRACKS = {
+  sm: { height: 96, pxPerSecond: 40, dotX: 64, dot: 9, stroke: 3 },
+  md: { height: 112, pxPerSecond: 52, dotX: 80, dot: 11, stroke: 4 },
+  lg: { height: 148, pxPerSecond: 60, dotX: 88, dot: 13, stroke: 4 },
+}
+type TrackSize = keyof typeof TRACKS
+
+const geometryOf = (size: TrackSize): WaveGeometry => {
+  const { height, pxPerSecond, dot } = TRACKS[size]
+  return { pxPerSecond, top: dot + 5, bottom: height - dot - 5 }
+}
+
+/** Wave drawn behind and ahead of the current repetition; ahead covers the widest screen. */
 const BEHIND_SECONDS = 3
 const AHEAD_SECONDS = 45
 
@@ -32,36 +45,49 @@ const AHEAD_SECONDS = 45
  * The wave as a strip: the curve scrolls from right to left under a dot that moves up and down
  * with the weight. `seconds` is the time since the first repetition started (negative before).
  */
-function WaveTrack({ plan, seconds, anchorSeconds }: { plan: WavePlan; seconds: MotionValue<number>; anchorSeconds: number }) {
+function WaveTrack({
+  plan,
+  seconds,
+  anchorSeconds,
+  size = 'sm',
+}: {
+  plan: WavePlan
+  seconds: MotionValue<number>
+  anchorSeconds: number
+  size?: TrackSize
+}) {
   const clipId = useId()
-  const x = useTransform(seconds, (value) => DOT_X - value * GEOMETRY.pxPerSecond)
-  const y = useTransform(seconds, (value) => waveY(GEOMETRY, waveHeight(plan, value)))
+  const track = TRACKS[size]
+  const geometry = useMemo(() => geometryOf(size), [size])
+  const x = useTransform(seconds, (value) => track.dotX - value * track.pxPerSecond)
+  const y = useTransform(seconds, (value) => waveY(geometry, waveHeight(plan, value)))
   // Only a window around the current repetition is drawn, so a long set costs no more than a short one.
   const path = useMemo(
-    () => wavePath(plan, GEOMETRY, anchorSeconds - BEHIND_SECONDS, anchorSeconds + Math.max(repSeconds(plan.tempo), COUNTDOWN_SECONDS) + AHEAD_SECONDS),
-    [plan, anchorSeconds],
+    () =>
+      wavePath(plan, geometry, anchorSeconds - BEHIND_SECONDS, anchorSeconds + Math.max(repSeconds(plan.tempo), COUNTDOWN_SECONDS) + AHEAD_SECONDS),
+    [plan, geometry, anchorSeconds],
   )
   return (
-    <svg height={HEIGHT} className="block w-full" aria-hidden>
+    <svg height={track.height} className="block w-full" aria-hidden>
       <defs>
         <clipPath id={clipId}>
-          <rect x={0} y={0} width={DOT_X} height={HEIGHT} />
+          <rect x={0} y={0} width={track.dotX} height={track.height} />
         </clipPath>
       </defs>
       {/* The travel of the weight: top and bottom position. */}
-      <line x1={0} x2="100%" y1={GEOMETRY.top} y2={GEOMETRY.top} className="stroke-line" strokeDasharray="2 6" />
-      <line x1={0} x2="100%" y1={GEOMETRY.bottom} y2={GEOMETRY.bottom} className="stroke-line" strokeDasharray="2 6" />
+      <line x1={0} x2="100%" y1={geometry.top} y2={geometry.top} className="stroke-line" strokeDasharray="2 6" />
+      <line x1={0} x2="100%" y1={geometry.bottom} y2={geometry.bottom} className="stroke-line" strokeDasharray="2 6" />
       <m.g style={{ x }}>
-        <path d={path} fill="none" strokeWidth={3} strokeLinecap="round" strokeLinejoin="round" className="stroke-muted/45" />
+        <path d={path} fill="none" strokeWidth={track.stroke} strokeLinecap="round" strokeLinejoin="round" className="stroke-muted/45" />
       </m.g>
       {/* What is already done, left of the dot, in full graphite. */}
       <g clipPath={`url(#${clipId})`}>
         <m.g style={{ x }}>
-          <path d={path} fill="none" strokeWidth={3} strokeLinecap="round" strokeLinejoin="round" className="stroke-fg" />
+          <path d={path} fill="none" strokeWidth={track.stroke} strokeLinecap="round" strokeLinejoin="round" className="stroke-fg" />
         </m.g>
       </g>
       <m.g style={{ y }}>
-        <circle cx={DOT_X} cy={0} r={9} strokeWidth={2.5} className="fill-accent stroke-fg" />
+        <circle cx={track.dotX} cy={0} r={track.dot} strokeWidth={size === 'sm' ? 2.5 : 3} className="fill-accent stroke-fg" />
       </m.g>
     </svg>
   )
@@ -74,13 +100,26 @@ const tempoText = (plan: WavePlan, texts: Messages['tracker']) => {
   return plan.lowersFirst ? `${lower}, ${lift}` : `${lift}, ${lower}`
 }
 
-/** The figure of the exercise in a small frame, moving with `seconds` of the wave. */
-function FigureFrame({ exercise, plan, seconds, className }: { exercise: WaveExercise; plan: WavePlan; seconds: MotionValue<number>; className: string }) {
+/** The figure of the exercise in a frame, moving with `seconds` of the wave. */
+function FigureFrame({
+  exercise,
+  plan,
+  seconds,
+  large,
+  className,
+}: {
+  exercise: WaveExercise
+  plan: WavePlan
+  seconds: MotionValue<number>
+  /** The stage of the set mode: room around the figure, like in the catalog. */
+  large?: boolean
+  className: string
+}) {
   const t = useT()
   return (
-    <span className={`relative shrink-0 overflow-hidden rounded-xl bg-sunken ${className}`}>
+    <span className={`relative shrink-0 overflow-hidden bg-sunken ${className}`}>
       <Suspense fallback={null}>
-        <LazyWaveFigure exerciseId={exercise.id} plan={plan} seconds={seconds} label={t.tracker.waveFigure(exercise.name)} />
+        <LazyWaveFigure exerciseId={exercise.id} plan={plan} seconds={seconds} compact={!large} label={t.tracker.waveFigure(exercise.name)} />
       </Suspense>
     </span>
   )
@@ -109,7 +148,7 @@ export function WavePreview({ plan, exercise, onStart }: { plan: WavePlan; exerc
     <div className="mt-3 border-t border-line pt-2">
       {/* The figure beside the wave it follows; below, the tempo and the start keep the full width. */}
       <div className="flex items-center gap-3">
-        {exercise && <FigureFrame exercise={exercise} plan={demoPlan} seconds={demo} className="size-16" />}
+        {exercise && <FigureFrame exercise={exercise} plan={demoPlan} seconds={demo} className="size-16 rounded-xl" />}
         <div className="min-w-0 flex-1">
           <WaveTrack plan={plan} seconds={seconds} anchorSeconds={0} />
         </div>
@@ -158,12 +197,14 @@ function signal(moment: WaveMoment, previous: WaveMoment) {
 }
 
 /**
- * The running wave: counts down (`COUNTDOWN_SECONDS`, or less with "Jetzt starten"), then leads
- * through every repetition. `onFinish` after the last one; `onStop` with the repetitions done so
- * far when it is ended early.
+ * The running wave, filling the set mode: counts down (`COUNTDOWN_SECONDS`, or less with "Jetzt
+ * starten"), then leads through every repetition, with the figure doing each one at full size.
+ * `onFinish` after the last one; `onStop` with the repetitions done so far when it is ended early
+ * (also with Escape).
  */
 export function WaveRun({
   plan,
+  title,
   exercise,
   number,
   startedAt,
@@ -171,6 +212,8 @@ export function WaveRun({
   onStop,
 }: {
   plan: WavePlan
+  /** The exercise's name, at the top of the screen. */
+  title: string
   /** Shows its figure doing each repetition together with the wave. */
   exercise?: WaveExercise
   number: number
@@ -190,16 +233,19 @@ export function WaveRun({
   const [moment, setMoment] = useState<WaveMoment>(() => waveMoment(plan, 0))
   const shown = useRef(moment)
   const finish = useRef(onFinish)
+  const stopNow = () => onStop(completedReps(plan, Date.now() - start.current))
+  const stop = useRef(stopNow)
   useEffect(() => {
     finish.current = onFinish
+    stop.current = stopNow
   })
   useWakeLock(true)
+  const short = useMediaQuery('(max-height: 720px)')
 
-  // The open set is often half below the fold or under the add button: bring the wave into view.
-  const panel = useRef<HTMLDivElement>(null)
   useEffect(() => {
-    // In braces: newer browsers return a promise from scrollIntoView, which is no cleanup function.
-    panel.current?.scrollIntoView({ block: 'center', behavior: 'smooth' })
+    const onKey = (event: KeyboardEvent) => event.key === 'Escape' && stop.current()
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
   }, [])
 
   // Wall-clock time, so the wave stays right when frames are dropped or the app was in the background.
@@ -217,49 +263,69 @@ export function WaveRun({
   const counting = moment.phase === 'countdown'
   const rep = moment.phase === 'lift' || moment.phase === 'lower' ? moment.rep : plan.reps
   const anchorSeconds = counting ? -COUNTDOWN_SECONDS : (rep - 1) * repSeconds(plan.tempo)
+  const phase = counting
+    ? t.tracker.getReady
+    : moment.phase === 'lift'
+      ? t.tracker.phaseLift
+      : moment.phase === 'lower'
+        ? t.tracker.phaseLower
+        : t.tracker.phaseDone
+  // Breathing follows the effort: out while lifting, in while lowering.
+  const breathing =
+    moment.phase === 'lift' ? t.tracker.breatheOut : moment.phase === 'lower' ? t.tracker.breatheIn : counting ? t.tracker.breatheCalmly : ' '
 
   return (
-    <div ref={panel} className="knurl my-2 rounded-xl border border-line p-3">
-      <div className="flex items-baseline justify-between gap-3">
-        <span className="text-[13px] font-semibold">{t.tracker.set(number)}</span>
-        <span className="text-[13px] font-medium text-muted">{tempoText(plan, t.tracker)}</span>
-      </div>
-      <div className="mt-2 flex items-center gap-3">
-        <p role="timer" aria-label={counting ? t.tracker.startsIn : t.tracker.repOf(rep, plan.reps)} className="numeral text-[49px] leading-none">
+    // Exactly one screen high: the figure gives way, so the buttons below never need scrolling.
+    <div className="flex h-dvh flex-col">
+      <header className="px-5 pt-[calc(env(safe-area-inset-top)+20px)]">
+        <h2 className="headline truncate text-[31px]">{title}</h2>
+        <p className="mt-1.5 text-[15px] font-medium text-muted">
+          {t.tracker.set(number)}, {tempoText(plan, t.tracker)}
+        </p>
+      </header>
+
+      {/* The figure leads: in the starting position during the countdown, then one repetition after the other. */}
+      {exercise ? (
+        <FigureFrame exercise={exercise} plan={plan} seconds={seconds} large className="mx-5 mt-4 block min-h-32 flex-1 rounded-3xl" />
+      ) : (
+        <div className="flex-1" />
+      )}
+
+      <div className="mt-5 flex items-end justify-between gap-4 px-5">
+        <p
+          role="timer"
+          aria-label={counting ? t.tracker.startsIn : t.tracker.repOf(rep, plan.reps)}
+          className="numeral shrink-0 text-[clamp(80px,13dvh,112px)] leading-[0.8]"
+        >
           {counting ? (
             moment.secondsLeft
           ) : (
             <>
               {rep}
-              <span className="ml-1.5 text-[25px] text-muted">/ {plan.reps}</span>
+              <span className="ml-2 text-[0.35em] text-muted">/ {plan.reps}</span>
             </>
           )}
         </p>
-        <div className="min-w-0">
-          <p className="text-[16px] font-semibold">
-            {counting ? t.tracker.getReady : moment.phase === 'lift' ? t.tracker.phaseLift : moment.phase === 'lower' ? t.tracker.phaseLower : t.tracker.phaseDone}
-          </p>
-          {/* Breathing follows the effort: out while lifting, in while lowering. */}
-          <p className="text-[14px] font-medium text-muted">
-            {moment.phase === 'lift' ? t.tracker.breatheOut : moment.phase === 'lower' ? t.tracker.breatheIn : counting ? t.tracker.breatheCalmly : ' '}
-          </p>
+        <div className="min-w-0 pb-0.5 text-right">
+          <p className="headline text-balance text-[clamp(31px,5dvh,39px)]">{phase}</p>
+          <p className="mt-1.5 text-[17px] font-medium text-muted">{breathing}</p>
         </div>
-        {/* In the starting position during the countdown, then one repetition after the other. */}
-        {exercise && <FigureFrame exercise={exercise} plan={plan} seconds={seconds} className="ml-auto size-24" />}
       </div>
-      <div className="mt-2">
-        <WaveTrack plan={plan} seconds={seconds} anchorSeconds={anchorSeconds} />
+
+      <div className="mt-4">
+        <WaveTrack plan={plan} seconds={seconds} anchorSeconds={anchorSeconds} size={short ? 'md' : 'lg'} />
       </div>
-      <div className="mt-3 flex gap-2">
+
+      <div className="mt-4 flex gap-2 px-5 pb-[calc(env(safe-area-inset-bottom)+20px)]">
         {counting && (
           <m.button
             type="button"
             whileTap={{ scale: 0.97 }}
             transition={snap}
             onClick={skipCountdown}
-            className="flex flex-[3] items-center justify-center gap-2 rounded-xl bg-accent py-3.5 text-[15px] font-semibold text-accent-ink transition hover:brightness-105"
+            className="flex flex-[3] items-center justify-center gap-2 rounded-xl bg-accent py-4 text-[16px] font-semibold text-accent-ink transition hover:brightness-105"
           >
-            <Play className="size-4" strokeWidth={2.75} />
+            <Play className="size-4.5" strokeWidth={2.75} />
             {t.tracker.startNow}
           </m.button>
         )}
@@ -269,9 +335,9 @@ export function WaveRun({
           transition={snap}
           onClick={() => {
             haptic()
-            onStop(completedReps(plan, Date.now() - start.current))
+            stop.current()
           }}
-          className="flex flex-[2] items-center justify-center gap-2 rounded-xl bg-sunken py-3.5 text-[15px] font-semibold transition-colors hover:bg-fg hover:text-bg"
+          className="flex flex-[2] items-center justify-center gap-2 rounded-xl bg-sunken py-4 text-[16px] font-semibold transition-colors hover:bg-fg hover:text-bg"
         >
           <Square className="size-4" strokeWidth={2.75} />
           {counting ? t.common.cancel : t.tracker.endEarly}

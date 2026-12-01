@@ -80,6 +80,7 @@ export function DailyTracker() {
   // Rest only between sets done right now, not while catching up on an earlier day.
   const startRest = (entry: WorkoutEntry, setNumber: number) => {
     if (isToday) restTimer.start(t.tracker.restLabel(setNumber, exerciseName(entry.exerciseId, entry.exerciseName)))
+    return isToday
   }
 
   // Appends the template's exercises without sets; exercises already on the day stay as they are.

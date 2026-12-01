@@ -116,3 +116,49 @@ test('a set logged for an earlier day: no rest, and the next training starts fro
   await expect(curls).toContainText('Letztes Mal: 10 Wdh. mit 6 kg')
   await expect(curls.getByRole('textbox', { name: 'Gewicht je Hantel Satz 1' })).toHaveValue('6')
 })
+
+// The set mode: the wave fills the screen, the rest follows on the same screen, and the next set starts from there.
+test('a set with the wave runs in the set mode, followed by the rest and the next set', async ({ page }) => {
+  await openApp(page)
+  await signIn(page)
+  await skipTour(page)
+  await addExercises(page, EMPTY_DAY, ['Bizeps Curls'])
+  const curls = exerciseCard(page, 'Bizeps Curls')
+  // One repetition keeps the test short: 5 seconds in the default tempo.
+  await curls.getByRole('textbox', { name: 'Wiederholungen Satz 1' }).fill('1')
+  await curls.getByRole('textbox', { name: 'Wiederholungen Satz 1' }).press('Enter')
+
+  await curls.getByRole('button', { name: 'Welle starten' }).click()
+  const setMode = page.getByRole('dialog', { name: 'Satz-Modus: Bizeps Curls' })
+  await expect(setMode.getByRole('timer', { name: 'Start in Sekunden' })).toBeVisible()
+  await setMode.getByRole('button', { name: 'Jetzt starten' }).click()
+  await expect(setMode.getByRole('timer', { name: 'Wiederholung 1 von 1' })).toBeVisible()
+
+  // After the last repetition the set is logged and the same screen shows the rest.
+  await expect(setMode.getByText('Satz 1 abgehakt')).toBeVisible({ timeout: 15_000 })
+  await expect(setMode.getByRole('timer', { name: 'Verbleibende Pause' })).toHaveText(/^1:(1\d|2\d|30)$/)
+  await expect(setMode.getByRole('textbox', { name: 'Wiederholungen Satz 2' })).toHaveValue('1')
+
+  // Back to the day: the rest goes on in the bar, the set is in the card.
+  await setMode.getByRole('button', { name: 'Zurück zum Tag' }).click()
+  await expect(setMode).toBeHidden()
+  const restBar = page.getByRole('region', { name: 'Satzpause' })
+  await expect(restBar).toContainText('Pause nach Satz 1, Bizeps Curls')
+  await expect(curls.getByRole('button', { name: /^Satz 1 bearbeiten: 1 Wiederholungen, 5 kg/ })).toBeVisible()
+
+  // Starting the next set ends the rest; this time the next set is started from the rest screen.
+  await curls.getByRole('button', { name: 'Satz hinzufügen' }).click()
+  await curls.getByRole('button', { name: 'Welle starten' }).click()
+  await expect(restBar).toBeHidden()
+  await setMode.getByRole('button', { name: 'Jetzt starten' }).click()
+  await expect(setMode.getByText('Satz 2 abgehakt')).toBeVisible({ timeout: 15_000 })
+  await setMode.getByRole('button', { name: 'Gewicht je Hantel Satz 3 erhöhen' }).click()
+  await setMode.getByRole('button', { name: 'Satz 3 starten' }).click()
+  await expect(setMode.getByRole('timer', { name: 'Start in Sekunden' })).toBeVisible()
+
+  // Cancelled before it began: set 3 stays open in the card with the new weight.
+  await setMode.getByRole('button', { name: 'Abbrechen' }).click()
+  await expect(setMode).toBeHidden()
+  await expect(curls.getByRole('textbox', { name: 'Gewicht je Hantel Satz 3' })).toHaveValue('6')
+  await expect(curls.getByRole('button', { name: /^Satz 2 bearbeiten: 1 Wiederholungen, 5 kg/ })).toBeVisible()
+})

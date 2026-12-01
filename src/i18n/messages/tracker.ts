@@ -61,6 +61,12 @@ export const tracker = define(
     breatheCalmly: 'Ruhig atmen',
     endEarly: 'Vorzeitig beenden',
 
+    // Set mode
+    setMode: (exercise: string) => `Satz-Modus: ${exercise}`,
+    setLogged: (number: number) => `Satz ${number} abgehakt`,
+    startSet: (number: number) => `Satz ${number} starten`,
+    backToDay: 'Zurück zum Tag',
+
     // Picker
     catalogCount: (count: number) => `${count} Übungen im Katalog`,
     searchExercise: 'Übung suchen',
@@ -189,6 +195,12 @@ export const tracker = define(
     breatheIn: 'Breathe in',
     breatheCalmly: 'Breathe calmly',
     endEarly: 'End early',
+
+    // Set mode
+    setMode: (exercise: string) => `Set mode: ${exercise}`,
+    setLogged: (number: number) => `Set ${number} logged`,
+    startSet: (number: number) => `Start set ${number}`,
+    backToDay: 'Back to the day',
 
     catalogCount: (count: number) => `${count} exercises in the catalog`,
     searchExercise: 'Search exercises',

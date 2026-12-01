@@ -14,12 +14,13 @@ import type { WavePlan } from '../../lib/tempoWave'
 import { createSet } from '../../lib/workoutMath'
 import { LazyExerciseAnimation } from '../exercises/animation/lazyFigures'
 import { InstructionSteps } from '../exercises/InstructionSteps'
+import { useRestTimer } from '../rest/restTimerContext'
+import { RestView, SetModeScreen } from './SetMode'
+import { SetFigures, type SetValues } from './SetFigures'
 import { WavePreview, WaveRun } from './TrainingWave'
 import { useSetDraft } from './useSetDraft'
 import { useWaveTempo } from './useWaveTempo'
 import type { Exercise, WorkoutEntry, WorkoutSet } from '../../types/models'
-
-type SetValues = Pick<WorkoutSet, 'reps' | 'weightKg'>
 
 interface ExerciseEntryCardProps {
   entry: WorkoutEntry
@@ -31,8 +32,11 @@ interface ExerciseEntryCardProps {
   fallback: SetValues
   onChange: (entry: WorkoutEntry) => void
   onRemove: () => void
-  /** After a set was logged, with its number (the tracker starts the rest timer). */
-  onSetLogged: (setNumber: number) => void
+  /**
+   * After a set was logged, with its number. The tracker starts the rest timer and returns whether
+   * it did (only on today), so the set mode knows if a rest follows.
+   */
+  onSetLogged: (setNumber: number) => boolean
 }
 
 const DELETE_THRESHOLD = -110
@@ -58,8 +62,11 @@ export function ExerciseEntryCard({ entry, exercise, previous, fallback, onChang
   const deleteOpacity = useTransform(dragX, [-140, -40, 0], [1, 0.4, 0])
   const deleteScale = useTransform(dragX, [-140, -40], [1, 0.6])
 
-  // When "Welle starten" was tapped for the open set; the wave runs from then on.
+  // When "Welle starten" was tapped for the open set; the wave runs in the set mode from then on.
   const [waveStartedAt, setWaveStartedAt] = useState<number | null>(null)
+  // After a set done with the wave, the set mode stays open for the rest and the next set.
+  const [afterSet, setAfterSet] = useState<{ number: number; values: SetValues; next: SetValues } | null>(null)
+  const restTimer = useRestTimer()
   const [tempo] = useWaveTempo()
   const draftReps = draft?.reps ?? 0
   const lowersFirst = exercise?.lowersFirst ?? false
@@ -83,14 +90,23 @@ export function ExerciseEntryCard({ entry, exercise, previous, fallback, onChang
     onChange({ ...entry, sets: entry.sets.filter((set) => set.id !== setId) })
   }
 
-  const logSet = (values: SetValues) => {
+  const logSet = (values: SetValues, withWave = false) => {
     haptic(12)
     setDraft(null)
     setWaveStartedAt(null)
     setSelectedId(null)
-    onChange({ ...entry, sets: [...entry.sets, createSet(values.reps, entry.usesWeight ? values.weightKg : null)] })
-    onSetLogged(nextNumber)
+    const updated = { ...entry, sets: [...entry.sets, createSet(values.reps, entry.usesWeight ? values.weightKg : null)] }
+    onChange(updated)
+    const resting = onSetLogged(nextNumber)
+    if (withWave && resting) setAfterSet({ number: nextNumber, values, next: nextPlannedSet(updated, previous, fallback) })
   }
+
+  // Starting a set ends the rest before it.
+  const startWave = () => {
+    restTimer.dismiss()
+    setWaveStartedAt(Date.now())
+  }
+  const title = exerciseName(entry.exerciseId, entry.exerciseName)
 
   const remove = () => {
     setDraft(null)
@@ -218,20 +234,7 @@ export function ExerciseEntryCard({ entry, exercise, previous, fallback, onChang
               </m.li>
             ))}
             <m.li key="next" layout="position" transition={settle} className="border-t border-line first:border-t-0">
-              {draft && waveStartedAt !== null ? (
-                <WaveRun
-                  plan={wavePlan}
-                  exercise={waveExercise}
-                  number={nextNumber}
-                  startedAt={waveStartedAt}
-                  onFinish={() => logSet(draft)}
-                  onStop={(completedReps) => {
-                    setWaveStartedAt(null)
-                    // Ended early: the steppers show what was actually done, ready to be logged.
-                    if (completedReps > 0) setDraft({ ...draft, reps: completedReps })
-                  }}
-                />
-              ) : draft ? (
+              {draft ? (
                 <EditSet
                   entry={entry}
                   values={draft}
@@ -242,7 +245,7 @@ export function ExerciseEntryCard({ entry, exercise, previous, fallback, onChang
                       <X className="size-4" strokeWidth={2.5} />
                     </SmallButton>
                   }
-                  wave={!exercise?.noWave && <WavePreview plan={wavePlan} exercise={waveExercise} onStart={() => setWaveStartedAt(Date.now())} />}
+                  wave={!exercise?.noWave && <WavePreview plan={wavePlan} exercise={waveExercise} onStart={startWave} />}
                   footer={<LogButton number={nextNumber} onClick={() => logSet(draft)} />}
                 />
               ) : (
@@ -257,27 +260,38 @@ export function ExerciseEntryCard({ entry, exercise, previous, fallback, onChang
           </AnimatePresence>
         </ol>
       </m.article>
-    </div>
-  )
-}
 
-/** "12 × 5 kg", "12 Wdh." */
-function SetFigures({ entry, values }: { entry: WorkoutEntry; values: SetValues }) {
-  const t = useT()
-  const weight = values.weightKg === null ? '–' : formatNumber(values.weightKg, 2)
-  return (
-    <span className="numeral text-[39px] leading-none">
-      {values.reps}
-      {entry.usesWeight ? (
-        <>
-          <span className="px-1.5 text-[25px] text-muted">×</span>
-          {weight}
-          <span className="ml-1 text-[20px] text-muted">kg</span>
-        </>
-      ) : (
-        <span className="ml-1.5 text-[20px] text-muted">{t.common.reps}</span>
-      )}
-    </span>
+      <SetModeScreen open={waveStartedAt !== null || afterSet !== null} label={t.tracker.setMode(title)} viewKey={waveStartedAt !== null ? `wave-${waveStartedAt}` : 'rest'}>
+        {waveStartedAt !== null && draft ? (
+          <WaveRun
+            plan={wavePlan}
+            title={title}
+            exercise={waveExercise}
+            number={nextNumber}
+            startedAt={waveStartedAt}
+            onFinish={() => logSet(draft, true)}
+            onStop={(completedReps) => {
+              setWaveStartedAt(null)
+              // Ended early: the steppers in the card show what was actually done, ready to be logged.
+              if (completedReps > 0) setDraft({ ...draft, reps: completedReps })
+            }}
+          />
+        ) : afterSet ? (
+          <RestView
+            title={title}
+            entry={entry}
+            logged={afterSet}
+            next={afterSet.next}
+            onStart={(values) => {
+              setDraft(values)
+              setAfterSet(null)
+              startWave()
+            }}
+            onBack={() => setAfterSet(null)}
+          />
+        ) : null}
+      </SetModeScreen>
+    </div>
   )
 }
 

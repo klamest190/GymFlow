@@ -1,6 +1,7 @@
 import { AnimatePresence, m } from 'framer-motion'
 import { X } from 'lucide-react'
-import { useEffect, useState, type ReactNode } from 'react'
+import type { ReactNode } from 'react'
+import { useNow } from '../../hooks/useNow'
 import { haptic } from '../../hooks/useUi'
 import { settle, snap } from '../../lib/motion'
 import { formatRestClock, REST_STEP_SECONDS, restRemainingMs } from '../../lib/restTimer'
@@ -88,15 +89,4 @@ function BarButton({ label, onClick, children }: { label: string; onClick: () =>
       {children}
     </m.button>
   )
-}
-
-/** The current time, refreshed four times a second while `active`. */
-function useNow(active: boolean) {
-  const [now, setNow] = useState(Date.now)
-  useEffect(() => {
-    if (!active) return
-    const interval = window.setInterval(() => setNow(Date.now()), 250)
-    return () => window.clearInterval(interval)
-  }, [active])
-  return now
 }

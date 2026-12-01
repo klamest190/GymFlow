@@ -1,5 +1,5 @@
 import { AnimatePresence, m } from 'framer-motion'
-import { CalendarDays, CloudCheck, CloudOff, LayoutList, LoaderCircle, Lock, Moon, Plus, Sun } from 'lucide-react'
+import { CalendarDays, CloudCheck, CloudOff, LayoutList, LoaderCircle, Lock, Plus } from 'lucide-react'
 import { useMemo, useRef, useState } from 'react'
 import { exerciseName, getExercise, getExercises } from '../../data/exercises'
 import { Loadable } from '../../components/ui/Loadable'
@@ -7,9 +7,8 @@ import { useToast } from '../../components/ui/toastContext'
 import { useLogsInRange } from '../../hooks/useData'
 import { useDayDraft, type SyncState } from '../../hooks/useDayDraft'
 import { useSession } from '../../auth/authContext'
-import { useTheme } from '../../hooks/useUi'
 import { settle, snap } from '../../lib/motion'
-import { formatFullDate, relativeDayLabel, todayKey, weekDays } from '../../lib/dates'
+import { relativeDayLabel, todayKey, weekDays } from '../../lib/dates'
 import { buildExerciseHistory } from '../../lib/exerciseHistory'
 import { lastSessionBefore, nextPlannedSet } from '../../lib/plannedSet'
 import { trainingDays } from '../../lib/stats'
@@ -253,11 +252,11 @@ export function DailyTracker() {
 
 function TrackerHeader({ date, onDateChange, syncState }: { date: DateKey; onDateChange: (date: DateKey) => void; syncState: SyncState }) {
   const dateInput = useRef<HTMLInputElement>(null)
-  const { isDark, toggle } = useTheme()
   const t = useT()
 
   return (
-    <header className="flex items-end justify-between gap-4">
+    // The day's name; the week below shows month and date, and the theme lives in the profile.
+    <header className="flex items-center justify-between gap-4">
       <div className="min-w-0">
         <AnimatePresence mode="wait" initial={false}>
           <m.h1
@@ -271,18 +270,9 @@ function TrackerHeader({ date, onDateChange, syncState }: { date: DateKey; onDat
             {relativeDayLabel(date)}
           </m.h1>
         </AnimatePresence>
-        <p className="mt-2 text-[15px] text-muted">{formatFullDate(date)}</p>
       </div>
       <div className="flex shrink-0 items-center gap-2">
         <SyncBadge state={syncState} />
-        <button
-          type="button"
-          onClick={toggle}
-          className="grid size-10 place-items-center rounded-xl bg-sunken text-muted transition hover:text-fg active:scale-90 lg:hidden"
-          aria-label={t.tracker.toggleTheme}
-        >
-          {isDark ? <Moon className="size-4.5" /> : <Sun className="size-4.5" />}
-        </button>
         <button
           type="button"
           onClick={() => dateInput.current?.showPicker()}

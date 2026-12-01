@@ -21,12 +21,10 @@ import {
 } from '../../lib/tempoWave'
 
 /**
- * The strip in the card (`sm`) and in the set mode, where it runs across the whole screen (`lg`,
- * or `md` on short screens, so the buttons below stay in view). The dot stays at `dotX` while the
- * wave runs through under it.
+ * The strip of the set mode, across the whole screen: `lg`, or `md` on short screens, so the
+ * buttons below stay in view. The dot stays at `dotX` while the wave runs through under it.
  */
 const TRACKS = {
-  sm: { height: 96, pxPerSecond: 40, dotX: 64, dot: 9, stroke: 3 },
   md: { height: 112, pxPerSecond: 52, dotX: 80, dot: 11, stroke: 4 },
   lg: { height: 148, pxPerSecond: 60, dotX: 88, dot: 13, stroke: 4 },
 }
@@ -49,12 +47,12 @@ function WaveTrack({
   plan,
   seconds,
   anchorSeconds,
-  size = 'sm',
+  size,
 }: {
   plan: WavePlan
   seconds: MotionValue<number>
   anchorSeconds: number
-  size?: TrackSize
+  size: TrackSize
 }) {
   const clipId = useId()
   const track = TRACKS[size]
@@ -87,7 +85,7 @@ function WaveTrack({
         </m.g>
       </g>
       <m.g style={{ y }}>
-        <circle cx={track.dotX} cy={0} r={track.dot} strokeWidth={size === 'sm' ? 2.5 : 3} className="fill-accent stroke-fg" />
+        <circle cx={track.dotX} cy={0} r={track.dot} strokeWidth={3} className="fill-accent stroke-fg" />
       </m.g>
     </svg>
   )
@@ -117,7 +115,7 @@ function FigureFrame({
 }) {
   const t = useT()
   return (
-    <span className={`relative shrink-0 overflow-hidden bg-sunken ${className}`}>
+    <span className={`relative shrink-0 overflow-hidden ${className}`}>
       <Suspense fallback={null}>
         <LazyWaveFigure exerciseId={exercise.id} plan={plan} seconds={seconds} compact={!large} label={t.tracker.waveFigure(exercise.name)} />
       </Suspense>
@@ -132,11 +130,11 @@ export interface WaveExercise {
 }
 
 /**
- * The wave of the open set, standing still, with the button that starts it. The figure next to
- * the tempo repeats one repetition in that tempo, so the pace is clear before the set starts.
+ * The way into the set mode, in the open set: the figure repeats one repetition in the user's
+ * tempo next to the tempo itself, so the pace is clear before the set starts. The whole row starts
+ * the wave; "Satz abhaken" below stays the main action for a set done without it.
  */
 export function WavePreview({ plan, exercise, onStart }: { plan: WavePlan; exercise?: WaveExercise; onStart: () => void }) {
-  const seconds = useMotionValue(0)
   const demo = useMotionValue(0)
   const t = useT()
   const demoPlan = useMemo(() => ({ ...plan, reps: 1 }), [plan])
@@ -145,34 +143,28 @@ export function WavePreview({ plan, exercise, onStart }: { plan: WavePlan; exerc
     if (exercise && !reduceMotion) demo.set((time / 1000) % repSeconds(plan.tempo))
   })
   return (
-    <div className="mt-3 border-t border-line pt-2">
-      {/* The figure beside the wave it follows; below, the tempo and the start keep the full width. */}
-      <div className="flex items-center gap-3">
-        {exercise && <FigureFrame exercise={exercise} plan={demoPlan} seconds={demo} className="size-16 rounded-xl" />}
-        <div className="min-w-0 flex-1">
-          <WaveTrack plan={plan} seconds={seconds} anchorSeconds={0} />
-        </div>
-      </div>
-      <div className="mt-1 flex items-center justify-between gap-3">
-        <p className="min-w-0 text-[13px] font-medium text-muted">{tempoText(plan, t.tracker)}</p>
-        <m.button
-          type="button"
-          whileTap={{ scale: 0.95 }}
-          transition={snap}
-          disabled={plan.reps < 1}
-          onClick={() => {
-            // Inside the tap, so iOS lets the countdown and the turning points play sound.
-            unlockAudio()
-            haptic()
-            onStart()
-          }}
-          className="flex h-11 shrink-0 items-center gap-1.5 rounded-xl bg-sunken px-4 text-[14px] font-semibold transition-colors hover:bg-fg hover:text-bg disabled:opacity-40 disabled:hover:bg-sunken disabled:hover:text-fg"
-        >
-          <Play className="size-4" strokeWidth={2.75} />
-          {t.tracker.startWave}
-        </m.button>
-      </div>
-    </div>
+    <m.button
+      type="button"
+      whileTap={{ scale: 0.98 }}
+      transition={snap}
+      disabled={plan.reps < 1}
+      onClick={() => {
+        // Inside the tap, so iOS lets the countdown and the turning points play sound.
+        unlockAudio()
+        haptic()
+        onStart()
+      }}
+      className="group mt-3 flex w-full items-center gap-3 rounded-xl bg-sunken p-2 pr-3 text-left transition-colors hover:bg-fg/10 disabled:opacity-40 disabled:hover:bg-sunken"
+    >
+      {exercise && <FigureFrame exercise={exercise} plan={demoPlan} seconds={demo} className="size-14 rounded-lg bg-surface-solid" />}
+      <span className="min-w-0 flex-1">
+        <span className="block text-[15px] font-semibold">{t.tracker.startWave}</span>
+        <span className="block text-[13px] font-medium text-muted">{tempoText(plan, t.tracker)}</span>
+      </span>
+      <span className="grid size-10 shrink-0 place-items-center rounded-full border-[1.5px] border-fg/25 transition-colors group-hover:border-fg group-hover:bg-fg group-hover:text-bg">
+        <Play className="size-4 translate-x-px" strokeWidth={2.75} />
+      </span>
+    </m.button>
   )
 }
 
@@ -286,7 +278,7 @@ export function WaveRun({
 
       {/* The figure leads: in the starting position during the countdown, then one repetition after the other. */}
       {exercise ? (
-        <FigureFrame exercise={exercise} plan={plan} seconds={seconds} large className="mx-5 mt-4 block min-h-32 flex-1 rounded-3xl" />
+        <FigureFrame exercise={exercise} plan={plan} seconds={seconds} large className="mx-5 mt-4 block min-h-32 flex-1 rounded-3xl bg-sunken" />
       ) : (
         <div className="flex-1" />
       )}

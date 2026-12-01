@@ -161,4 +161,10 @@ test('a set with the wave runs in the set mode, followed by the rest and the nex
   await expect(setMode).toBeHidden()
   await expect(curls.getByRole('textbox', { name: 'Gewicht je Hantel Satz 3' })).toHaveValue('6')
   await expect(curls.getByRole('button', { name: /^Satz 2 bearbeiten: 1 Wiederholungen, 5 kg/ })).toBeVisible()
+
+  // Logged sets have no bin of their own: a set is deleted from its open row, after a question.
+  await curls.getByRole('button', { name: /^Satz 1 bearbeiten/ }).click()
+  await curls.getByRole('button', { name: 'Satz 1 löschen' }).click()
+  await curls.getByRole('alertdialog', { name: 'Satz 1 löschen?' }).getByRole('button', { name: 'Löschen' }).click()
+  await expect(curls.getByRole('button', { name: /bearbeiten/ })).toHaveCount(1)
 })

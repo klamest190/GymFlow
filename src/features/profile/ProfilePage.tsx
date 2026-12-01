@@ -51,7 +51,8 @@ export function ProfilePage() {
       </header>
 
       <div className="mt-6 space-y-4 lg:mt-8">
-        {isGuest ? <GuestCard /> : <AccountCard />}
+        {/* Who is signed in, on the ground; account actions come last, where they're found when needed. */}
+        {isGuest ? <GuestIdentity /> : <Identity />}
 
         <GamificationDashboard />
 
@@ -131,6 +132,10 @@ export function ProfilePage() {
           </SettingsList>
         </ProfileSection>
 
+        <ProfileSection title={t.profile.account}>
+          <SettingsList>{isGuest ? <GuestAccountRows /> : <AccountRows />}</SettingsList>
+        </ProfileSection>
+
         <p className="px-1 pt-2 text-center text-[12px] text-muted">
           {t.profile.footer(EXERCISE_COUNT)}{' '}
           {isGuest ? t.profile.footerGuest : repository.mode === 'firebase' ? t.profile.footerCloud : t.profile.footerDemo}
@@ -140,7 +145,48 @@ export function ProfilePage() {
   )
 }
 
-function AccountCard() {
+/** Name and handle of the signed-in user, with the admin role if it applies. */
+function Identity() {
+  const { profile } = useSession()
+  return (
+    <section className="flex items-center gap-4 px-1 pb-2">
+      <UserAvatar user={profile} size="lg" />
+      <div className="min-w-0 flex-1">
+        <h2 className="headline truncate text-[25px]">{profile.displayName}</h2>
+        {profile.username && <p className="mt-0.5 truncate text-[14px] font-medium text-muted">@{profile.username}</p>}
+      </div>
+      {profile.role === 'admin' && <RoleBadge role="admin" />}
+    </section>
+  )
+}
+
+/** The guest's identity: what the mode means, and the way to an account as the one yellow action. */
+function GuestIdentity() {
+  const { profile } = useSession()
+  const gate = useGuestGate()
+  const t = useT()
+  return (
+    <section className="px-1 pb-2">
+      <div className="flex items-center gap-4">
+        <UserAvatar user={profile} size="lg" />
+        <div className="min-w-0 flex-1">
+          <h2 className="headline truncate text-[25px]">{t.profile.guestMode}</h2>
+          <p className="mt-0.5 text-[14px] text-muted">{t.profile.guestModeText}</p>
+        </div>
+      </div>
+      <button
+        type="button"
+        onClick={() => gate.showUpgrade({ kind: 'all' })}
+        className="mt-4 flex w-full items-center justify-center gap-2 rounded-xl bg-accent py-3 text-[15px] font-semibold text-accent-ink transition active:scale-[0.98]"
+      >
+        <LogIn className="size-4.5" strokeWidth={2.5} />
+        {t.profile.unlockAll}
+      </button>
+    </section>
+  )
+}
+
+function AccountRows() {
   const { profile } = useSession()
   const { signOut, sendPasswordReset } = useAuth()
   const toast = useToast()
@@ -163,105 +209,82 @@ function AccountCard() {
   }
 
   return (
-    <section className="glass rounded-3xl p-4 sm:p-5">
-      <div className="flex items-center gap-4">
-        <UserAvatar user={profile} size="lg" />
-        <div className="min-w-0 flex-1">
-          <h2 className="truncate text-[19px] font-semibold tracking-tight">{profile.displayName}</h2>
-          {profile.username && <p className="truncate text-[14px] font-medium text-fg/80">@{profile.username}</p>}
-          <p className="truncate text-[14px] text-muted">{profile.email}</p>
-        </div>
-        {profile.role === 'admin' && <RoleBadge role="admin" />}
-      </div>
-      <div className="mt-4 grid gap-2 sm:grid-cols-2">
-        <ActionButton onClick={changePassword} busy={busy === 'reset'} icon={<KeyRound className="size-4.5" />}>
-          {t.profile.changePassword}
-        </ActionButton>
-        <ActionButton
-          onClick={() => {
-            setBusy('signout')
-            void signOut()
-          }}
-          busy={busy === 'signout'}
-          icon={<LogOut className="size-4.5" />}
-          danger
-        >
-          {t.profile.signOut}
-        </ActionButton>
-      </div>
-    </section>
+    <>
+      <ActionRow
+        icon={<KeyRound className="size-4.5" />}
+        title={t.profile.changePassword}
+        description={t.profile.passwordLinkText(profile.email)}
+        busy={busy === 'reset'}
+        onClick={changePassword}
+      />
+      <ActionRow
+        icon={<LogOut className="size-4.5" />}
+        title={t.profile.signOut}
+        description={profile.email}
+        busy={busy === 'signout'}
+        danger
+        onClick={() => {
+          setBusy('signout')
+          void signOut()
+        }}
+      />
+    </>
   )
 }
 
-/**
- * The guest's account card: what the mode is, the way to an account, and leaving it. Leaving keeps
- * the data on this device for the next guest visit; deleting takes a second tap.
- */
-function GuestCard() {
-  const { profile } = useSession()
+/** Leaving the guest mode keeps the data on this device for the next visit; deleting takes a second tap. */
+function GuestAccountRows() {
   const { signOut, resetGuest } = useAuth()
-  const gate = useGuestGate()
   const [confirmDelete, setConfirmDelete] = useState(false)
   const t = useT()
-
   return (
-    <section className="glass rounded-3xl p-4 sm:p-5">
-      <div className="flex items-center gap-4">
-        <UserAvatar user={profile} size="lg" />
-        <div className="min-w-0 flex-1">
-          <h2 className="truncate text-[19px] font-semibold tracking-tight">{t.profile.guestMode}</h2>
-          <p className="text-[14px] text-muted">{t.profile.guestModeText}</p>
-        </div>
-      </div>
-      <button
-        type="button"
-        onClick={() => gate.showUpgrade({ kind: 'all' })}
-        className="mt-4 flex w-full items-center justify-center gap-2 rounded-xl bg-accent py-3 text-[15px] font-semibold text-accent-ink transition active:scale-[0.98]"
-      >
-        <LogIn className="size-4.5" strokeWidth={2.5} />
-        {t.profile.unlockAll}
-      </button>
-      <div className="mt-2 grid gap-2 sm:grid-cols-2">
-        <ActionButton onClick={() => void signOut()} busy={false} icon={<LogOut className="size-4.5" />}>
-          {t.profile.endGuest}
-        </ActionButton>
-        <ActionButton
-          onClick={() => (confirmDelete ? resetGuest() : setConfirmDelete(true))}
-          busy={false}
-          icon={<Trash2 className="size-4.5" />}
-          danger
-        >
-          {confirmDelete ? t.profile.confirmDeleteGuest : t.profile.deleteGuestData}
-        </ActionButton>
-      </div>
-    </section>
+    <>
+      <ActionRow icon={<LogOut className="size-4.5" />} title={t.profile.endGuest} description={t.profile.endGuestText} onClick={() => void signOut()} />
+      <ActionRow
+        icon={<Trash2 className="size-4.5" />}
+        title={confirmDelete ? t.profile.confirmDeleteGuest : t.profile.deleteGuestData}
+        description={t.profile.deleteGuestText}
+        danger
+        onClick={() => (confirmDelete ? resetGuest() : setConfirmDelete(true))}
+      />
+    </>
   )
 }
 
-function ActionButton({
-  onClick,
-  busy,
+/** A settings row that is itself the action (no control beside it). */
+function ActionRow({
   icon,
+  title,
+  description,
+  busy = false,
   danger,
-  children,
+  onClick,
 }: {
-  onClick: () => void
-  busy: boolean
   icon: ReactNode
+  title: string
+  description?: string
+  busy?: boolean
   danger?: boolean
-  children: ReactNode
+  onClick: () => void
 }) {
   return (
     <button
       type="button"
       onClick={onClick}
       disabled={busy}
-      className={`flex items-center justify-center gap-2 rounded-xl bg-sunken py-3 text-[15px] font-semibold transition hover:bg-surface-solid disabled:opacity-60 ${
-        danger ? 'text-danger' : ''
-      }`}
+      className="group flex w-full items-center gap-3 py-4 text-left disabled:opacity-60"
     >
-      {busy ? <LoaderCircle className="size-4.5 animate-spin" /> : icon}
-      {children}
+      <span
+        className={`grid size-10 shrink-0 place-items-center rounded-xl bg-sunken transition-colors ${
+          danger ? 'text-danger group-hover:bg-danger-fill group-hover:text-white' : 'group-hover:bg-fg group-hover:text-bg'
+        }`}
+      >
+        {busy ? <LoaderCircle className="size-4.5 animate-spin" /> : icon}
+      </span>
+      <span className="min-w-0 flex-1">
+        <span className={`block text-[16px] font-semibold ${danger ? 'text-danger' : ''}`}>{title}</span>
+        {description && <span className="mt-0.5 block truncate text-[13px] text-muted">{description}</span>}
+      </span>
     </button>
   )
 }

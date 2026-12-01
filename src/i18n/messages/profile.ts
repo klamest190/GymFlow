@@ -29,6 +29,10 @@ export const profile = define(
     footerDemo: 'Demo-Modus (lokal)',
 
     // Account
+    account: 'Konto',
+    passwordLinkText: (email: string) => `Ein Link zum Festlegen kommt per E-Mail an ${email}.`,
+    endGuestText: 'Deine Einträge bleiben auf diesem Gerät.',
+    deleteGuestText: 'Löscht alle Einträge auf diesem Gerät.',
     mailSent: 'E-Mail ist unterwegs',
     mailSentText: (email: string) => `Über den Link in der Mail an ${email} legst du ein neues Passwort fest.`,
     mailNotSent: 'E-Mail nicht gesendet',
@@ -117,6 +121,10 @@ export const profile = define(
     footerCloud: 'Cloud sync on',
     footerDemo: 'Demo mode (local)',
 
+    account: 'Account',
+    passwordLinkText: (email: string) => `A link to set it arrives by email at ${email}.`,
+    endGuestText: 'Your entries stay on this device.',
+    deleteGuestText: 'Deletes all entries on this device.',
     mailSent: 'E-mail is on its way',
     mailSentText: (email: string) => `Use the link in the e-mail to ${email} to set a new password.`,
     mailNotSent: 'E-mail not sent',

@@ -228,7 +228,6 @@ export function ExerciseEntryCard({ entry, exercise, previous, fallback, onChang
                       setConfirmingId(null)
                       setSelectedId(set.id)
                     }}
-                    onDelete={() => askToDelete(set.id)}
                   />
                 )}
               </m.li>
@@ -300,34 +299,32 @@ const describeSet = (entry: WorkoutEntry, values: SetValues, texts: Messages['tr
     ? texts.describeSet(values.reps, values.weightKg === null ? texts.noWeight : `${formatNumber(values.weightKg, 2)} kg`)
     : texts.describeSet(values.reps, null)
 
-/** A logged set as stamped figures: the row opens it for correcting, the bin asks to delete it. */
+/**
+ * A logged set as stamped figures. The row opens it for correcting, and deleting happens there,
+ * so a card shows one bin (for the exercise) instead of one per set.
+ */
 function LoggedSet({
   entry,
   set,
   number,
   onSelect,
-  onDelete,
 }: {
   entry: WorkoutEntry
   set: WorkoutSet
   number: number
   onSelect: () => void
-  onDelete: () => void
 }) {
   const t = useT()
   return (
-    <div className="-mx-2 flex items-center gap-1">
-      <button
-        type="button"
-        onClick={onSelect}
-        aria-label={t.tracker.editSet(number, describeSet(entry, set, t.tracker))}
-        className="flex min-w-0 flex-1 items-baseline gap-3 rounded-xl px-2 py-2.5 text-left transition-colors hover:bg-sunken"
-      >
-        <span className="numeral w-6 text-[16px] text-muted">{number}</span>
-        <SetFigures entry={entry} values={set} />
-      </button>
-      <DeleteButton number={number} onClick={onDelete} />
-    </div>
+    <button
+      type="button"
+      onClick={onSelect}
+      aria-label={t.tracker.editSet(number, describeSet(entry, set, t.tracker))}
+      className="-mx-2 flex w-[calc(100%+1rem)] min-w-0 items-baseline gap-3 rounded-xl px-2 py-2.5 text-left transition-colors hover:bg-sunken"
+    >
+      <span className="numeral w-6 text-[16px] text-muted">{number}</span>
+      <SetFigures entry={entry} values={set} />
+    </button>
   )
 }
 
@@ -381,7 +378,10 @@ function AddSetButton({ onClick }: { onClick: () => void }) {
   )
 }
 
-/** Big steppers on a knurled grip, for the next set or a logged set being corrected. */
+/**
+ * Big steppers for the next set or a logged set being corrected. A knurled band along the top
+ * marks it as the set in hand, like the grip of a dumbbell; the rest of it stays calm.
+ */
 function EditSet({
   entry,
   values,
@@ -399,7 +399,7 @@ function EditSet({
   /** A logged set: its title row closes the editor again (changes are already saved). */
   onCollapse?: () => void
   action: ReactNode
-  /** The next set: the training wave, between the steppers and the button. */
+  /** The next set: the way into the set mode with the training wave, between the steppers and the button. */
   wave?: ReactNode
   footer: ReactNode
 }) {
@@ -407,7 +407,8 @@ function EditSet({
   const weightLabel = entry.perDumbbell ? t.tracker.kgPerDumbbell : 'kg'
   return (
     <m.div {...reveal} className="overflow-hidden">
-      <div className="knurl my-2 rounded-xl border border-line p-3">
+      <div className="relative my-2 overflow-hidden rounded-xl border border-line px-3 pb-3 pt-5">
+        <span className="knurl absolute inset-x-0 top-0 h-2 border-b border-line" aria-hidden />
         <div className="flex items-center justify-between gap-2">
           {onCollapse ? (
             <button

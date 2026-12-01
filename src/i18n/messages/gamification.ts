@@ -45,7 +45,7 @@ export const gamification = define(
 
     // Badges
     noData: 'Noch keine Trainingsdaten synchronisiert',
-    rankAndLevel: (rank: string, level: number) => `${rank} · Level ${level}`,
+    rankAndLevel: (rank: string, level: number) => `${rank}, Level ${level}`,
     levelShort: (level: number) => `Lv ${level}`,
 
     // Dashboard
@@ -66,6 +66,9 @@ export const gamification = define(
     progressToLevel: (level: number) => `Fortschritt zu Level ${level}`,
     ranksLabel: 'Ränge',
     rankFrom: (rank: string, level: number) => `${rank} ab Level ${level}`,
+    xpSources: 'So kommen XP dazu',
+    medalLabel: (title: string, unlocked: boolean) => `${title}, ${unlocked ? 'freigeschaltet' : 'gesperrt'}`,
+    unlockedOn: (date: string) => `Freigeschaltet am ${date}`,
     achievementsTitle: 'Erfolge',
     achievementsText: 'Meilensteine, die du einmal freischaltest und für immer behältst.',
     stillLocked: 'Noch gesperrt',
@@ -105,7 +108,7 @@ export const gamification = define(
     recordBefore: (value: string) => `Before: ${value}. Strong!`,
 
     noData: 'No training data synced yet',
-    rankAndLevel: (rank: string, level: number) => `${rank} · Level ${level}`,
+    rankAndLevel: (rank: string, level: number) => `${rank}, Level ${level}`,
     levelShort: (level: number) => `Lv ${level}`,
 
     levelAndRank: 'Level and rank',
@@ -125,6 +128,9 @@ export const gamification = define(
     progressToLevel: (level: number) => `Progress to level ${level}`,
     ranksLabel: 'Ranks',
     rankFrom: (rank: string, level: number) => `${rank} from level ${level}`,
+    xpSources: 'Where XP comes from',
+    medalLabel: (title: string, unlocked: boolean) => `${title}, ${unlocked ? 'unlocked' : 'locked'}`,
+    unlockedOn: (date: string) => `Unlocked on ${date}`,
     achievementsTitle: 'Achievements',
     achievementsText: 'Milestones you unlock once and keep forever.',
     stillLocked: 'Still locked',

@@ -254,7 +254,7 @@ function RanksVisual() {
             transition={{ ...settle, delay: 0.1 + rankIndex * 0.06 }}
             className="grid place-items-center rounded-full"
             style={{
-              background: rank.gradient,
+              background: rank.fill,
               color: rank.ink,
               width: 36 + rankIndex * 6,
               height: 36 + rankIndex * 6,

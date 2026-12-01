@@ -33,7 +33,7 @@ export function WeekStrip({ selected, onSelect, activeDates }: WeekStripProps) {
   return (
     <section className="border-y border-line py-3" aria-label={t.tracker.pickWeek}>
       <div className="mb-1 flex items-center justify-between px-1.5">
-        <span className="text-[15px] font-semibold capitalize tracking-tight">{formatMonth(days[0])}</span>
+        <span className="text-[15px] font-semibold capitalize tracking-tight">{formatMonth(selected)}</span>
         <div className="flex gap-1">
           <ChevronButton label={t.tracker.previousWeek} onClick={() => shiftWeek(-1)}>
             <ChevronLeft className="size-4.5" strokeWidth={2.5} />

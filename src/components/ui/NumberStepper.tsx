@@ -16,7 +16,7 @@ interface NumberStepperProps {
   nullable?: boolean
   placeholder?: string
   label: string
-  /** `lg`: 44px graphite keys and a stamped numeral, for the active set in the tracker. */
+  /** `lg`: 44px outlined keys and a stamped numeral, for the active set in the tracker. */
   size?: 'md' | 'lg'
 }
 
@@ -30,7 +30,8 @@ const SIZES = {
     input: 'w-11 rounded-lg py-1 text-[17px] font-semibold tabular-nums tracking-tight',
   },
   lg: {
-    button: 'size-11 rounded-xl bg-fg text-bg hover:bg-fg/85 disabled:hover:bg-fg',
+    // Outlined, so the numbers carry the set and "Satz abhaken" stays the one dark surface.
+    button: 'size-11 rounded-xl border-[1.5px] border-fg/25 text-fg hover:border-fg hover:bg-fg hover:text-bg disabled:hover:border-fg/25 disabled:hover:bg-transparent disabled:hover:text-fg',
     icon: 'size-4.5',
     input: 'numeral w-14 rounded-lg py-0.5 text-[31px] leading-none',
   },

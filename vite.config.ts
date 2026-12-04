@@ -11,6 +11,9 @@ export default defineConfig({
     include: ['src/**/*.test.{ts,tsx}'],
     // Fixed time zone, so date logic behaves the same locally and in CI (with DST changes).
     env: { TZ: 'Europe/Berlin' },
+    // The first Intl formatter in a worker loads its locale data; on a busy CI runner (the figure
+    // tests are CPU-heavy) that alone took over the default 5 s in an otherwise instant test.
+    testTimeout: 15_000,
   },
   build: {
     // The Firestore SDK alone is ~565 kB (offline cache + realtime listeners) and can't be split

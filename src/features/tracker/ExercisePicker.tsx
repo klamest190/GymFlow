@@ -3,6 +3,7 @@ import { Check, ChevronDown, Lock, Plus, Search } from 'lucide-react'
 import { Suspense, useMemo, useState } from 'react'
 import { Sheet } from '../../components/ui/Sheet'
 import { useT } from '../../i18n'
+import { equipmentLabel } from '../../lib/gear'
 import { haptic } from '../../hooks/useUi'
 import { MUSCLE_GROUPS, type Exercise, type MuscleGroup } from '../../types/models'
 import { FigureThumb } from '../exercises/animation/FigureThumb'
@@ -130,7 +131,7 @@ export function ExercisePicker({ open, onClose, exercises, addedIds, onAdd }: Ex
                   <span className="min-w-0 flex-1">
                     <span className="block truncate text-[16px] font-semibold tracking-tight">{exercise.name}</span>
                     <span className="block truncate text-[13px] text-muted">
-                      {t.catalog.muscles[exercise.primaryMuscle]}, {t.catalog.equipment[exercise.equipment]}
+                      {t.catalog.muscles[exercise.primaryMuscle]}, {equipmentLabel(exercise, t.catalog)}
                     </span>
                   </span>
                   <ChevronDown className={`size-4 shrink-0 text-muted transition-transform ${expanded ? 'rotate-180' : ''}`} />

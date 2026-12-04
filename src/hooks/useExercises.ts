@@ -3,6 +3,7 @@ import { EXERCISE_COUNT, getExercises } from '../data/exercises'
 import { useLocale } from '../i18n'
 import { addDays, todayKey } from '../lib/dates'
 import { buildExerciseHistory, type ExerciseSession } from '../lib/exerciseHistory'
+import { matchesGear, type GearFilter } from '../lib/gear'
 import { buildWorkoutLog, createEntry } from '../lib/workoutMath'
 import { repository } from '../services/repository'
 import { MUSCLE_GROUPS, type Exercise, type MuscleGroup } from '../types/models'
@@ -18,8 +19,8 @@ export const FILTERABLE_MUSCLES = MUSCLE_GROUPS.filter((group) => getExercises()
 export type MuscleFilter = MuscleGroup | 'all'
 
 /**
- * The fixed catalog joined with the user's recent history from Firestore, plus search and
- * muscle filter state. Secondary muscles match too, so filtering by shoulders also lists the
+ * The fixed catalog joined with the user's recent history from Firestore, plus search, muscle
+ * and equipment filter state. Secondary muscles match too, so filtering by shoulders also lists the
  * pressing moves that work them.
  */
 export function useExercises(userId: string) {
@@ -27,6 +28,7 @@ export function useExercises(userId: string) {
   const { logs, ready } = useLogsInRange(userId, addDays(today, -(EXERCISE_HISTORY_DAYS - 1)), today)
   const [search, setSearch] = useState('')
   const [muscle, setMuscle] = useState<MuscleFilter>('all')
+  const [gear, setGear] = useState<GearFilter>('all')
   // The catalog in the current language; a new array after a language switch.
   const catalog = getExercises(useLocale())
 
@@ -40,9 +42,10 @@ export function useExercises(userId: string) {
       catalog.filter(
         (exercise) =>
           (muscle === 'all' || exercise.primaryMuscle === muscle || exercise.secondaryMuscles.includes(muscle)) &&
+          matchesGear(exercise, gear) &&
           (!term || exercise.searchTerms.some((searchTerm) => searchTerm.includes(term))),
       ),
-    [catalog, muscle, term],
+    [catalog, muscle, gear, term],
   )
 
   const sessionsOf = useCallback((exerciseId: string) => history.get(exerciseId) ?? NO_SESSIONS, [history])
@@ -50,6 +53,7 @@ export function useExercises(userId: string) {
   const resetFilters = useCallback(() => {
     setSearch('')
     setMuscle('all')
+    setGear('all')
   }, [])
 
   /**
@@ -69,11 +73,13 @@ export function useExercises(userId: string) {
     ready,
     exercises,
     totalCount: EXERCISE_COUNT,
-    isFiltered: muscle !== 'all' || term !== '',
+    isFiltered: muscle !== 'all' || gear !== 'all' || term !== '',
     search,
     setSearch,
     muscle,
     setMuscle,
+    gear,
+    setGear,
     resetFilters,
     sessionsOf,
     isAddedToday: (exerciseId: string) => todayIds.has(exerciseId),

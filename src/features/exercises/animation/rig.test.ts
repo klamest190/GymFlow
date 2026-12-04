@@ -160,6 +160,69 @@ describe('new movement details', () => {
     expect(top.hands[1][1]).toBeGreaterThan(30)
   })
 
+  it('the incline press lowers the dumbbells beside the upper chest, the back on the raised back rest', () => {
+    const spec = EXERCISE_ANIMATIONS['incline-dumbbell-press']
+    const bottom = skeletonAt(spec, 1)
+    // 30° back rest: the spine rises toward the head end at that angle.
+    expect(Math.asin(bottom.spine[1]) * (180 / Math.PI)).toBeCloseTo(30, 0)
+    for (const side of [0, 1] as const) {
+      const hand = sub(bottom.hands[side], bottom.shoulderCenter)
+      expect(dot(hand, bottom.forward)).toBeLessThan(15)
+      expect(Math.abs(dot(hand, bottom.spine))).toBeLessThan(12)
+    }
+  })
+
+  it('chest-supported rows keep the chest on the pad and pull the dumbbells up beside the ribs', () => {
+    const spec = EXERCISE_ANIMATIONS['chest-supported-row']
+    const start = skeletonAt(spec, 0)
+    const top = skeletonAt(spec, 1)
+    // Face down: the chest points at the floor side of the back rest.
+    expect(start.forward[1]).toBeLessThan(-0.5)
+    expect(distance(top.shoulderCenter, start.shoulderCenter)).toBeLessThan(0.5)
+    for (const side of [0, 1] as const) {
+      expect(start.hands[side][1]).toBeLessThan(start.shoulders[side][1] - 45)
+      expect(top.hands[side][1]).toBeGreaterThan(start.hands[side][1] + 25)
+      for (const t of STEPS) expect(distance(skeletonAt(spec, t).ankles[side], start.ankles[side])).toBeLessThan(0.5)
+    }
+  })
+
+  it('hip thrusts pivot on the shoulders: the hips rise into one line with the knees, the feet stay put', () => {
+    const spec = EXERCISE_ANIMATIONS['hip-thrust']
+    const bottom = skeletonAt(spec, 0)
+    const top = skeletonAt(spec, 1)
+    for (const t of STEPS) {
+      const s = skeletonAt(spec, t)
+      expect(distance(s.shoulderCenter, bottom.shoulderCenter)).toBeLessThan(2)
+      for (const side of [0, 1] as const) expect(distance(s.ankles[side], bottom.ankles[side])).toBeLessThan(0.5)
+    }
+    expect(top.pelvis[1]).toBeGreaterThan(bottom.pelvis[1] + 15)
+    // At the top shoulders, hips and knees are level within a few units.
+    expect(Math.abs(top.pelvis[1] - top.shoulderCenter[1])).toBeLessThan(4)
+    expect(Math.abs(top.knees[0][1] - top.pelvis[1])).toBeLessThan(12)
+  })
+
+  it('step-ups keep the leading foot on the bench and bring the trailing foot up beside it', () => {
+    const spec = EXERCISE_ANIMATIONS['step-ups']
+    const start = skeletonAt(spec, 0)
+    const top = skeletonAt(spec, 1)
+    for (const t of STEPS) expect(distance(skeletonAt(spec, t).ankles[0], start.ankles[0])).toBeLessThan(0.5)
+    expect(start.ankles[0][1]).toBeGreaterThan(39)
+    expect(start.ankles[1][1]).toBeLessThan(12)
+    expect(Math.abs(top.ankles[1][1] - top.ankles[0][1])).toBeLessThan(2)
+    expect(top.head[1]).toBeGreaterThan(start.head[1] + 25)
+  })
+
+  it('concentration curls keep the working elbow braced while the forearm curls up', () => {
+    const spec = EXERCISE_ANIMATIONS['concentration-curls']
+    const start = skeletonAt(spec, 0)
+    const top = skeletonAt(spec, 1)
+    for (const t of STEPS) expect(distance(skeletonAt(spec, t).elbows[1], start.elbows[1])).toBeLessThan(0.5)
+    expect(top.hands[1][1]).toBeGreaterThan(start.hands[1][1] + 25)
+    // Only the curling hand holds the dumbbell.
+    expect(handleAxis(spec, top, 1)).not.toBeNull()
+    expect(handleAxis(spec, top, 0)).toBeNull()
+  })
+
   it('only splits the torso into front and back when the back works', () => {
     const torsoHulls = (id: string) => {
       const count = (shape: Shape): number => (shape.kind === 'hull' ? 1 : shape.kind === 'seam' ? count(shape.shapes[0]) + count(shape.shapes[1]) : 0)
@@ -200,9 +263,17 @@ describe('exercise animations', () => {
   })
 
   it('show the equipment the catalog names', () => {
-    const shown = EXERCISES.map((exercise) => [exercise.id, EXERCISE_ANIMATIONS[exercise.id]?.equipment])
-    const named = EXERCISES.map((exercise) => [exercise.id, exercise.equipment === 'dumbbell' ? 'dumbbells' : 'none'])
+    const shown = EXERCISES.map((exercise) => [exercise.id, EXERCISE_ANIMATIONS[exercise.id]?.equipment !== 'none'])
+    const named = EXERCISES.map((exercise) => [exercise.id, exercise.equipment === 'dumbbell'])
     expect(shown).toEqual(named)
+  })
+
+  it('show the bench the catalog names, with the back rest at its angle', () => {
+    const shown = EXERCISES.map((exercise) => {
+      const spec = EXERCISE_ANIMATIONS[exercise.id]
+      return [exercise.id, spec?.ground === 'bench' ? (spec.bench?.incline ?? 0) : undefined]
+    })
+    expect(shown).toEqual(EXERCISES.map((exercise) => [exercise.id, exercise.bench]))
   })
 
   it.each(Object.entries(EXERCISE_ANIMATIONS))('%s keeps limbs at their length', (_, spec) => {

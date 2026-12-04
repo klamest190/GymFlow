@@ -8,7 +8,8 @@ import { EXERCISE_TEXTS_EN } from './exercises.en'
  *
  * The texts below are German; the English ones are in `exercises.en.ts`.
  * Adding an exercise: append a definition with a new, unique slug ID, add it to
- * `CATALOG_ORDER` and give it English texts.
+ * `CATALOG_ORDER`, give it English texts and a figure (`animation/poses.ts`); an exercise on the
+ * bench names the back rest angle in `bench`.
  * Never change or reuse an existing ID: logged workouts reference it.
  */
 type ExerciseDefinition = Omit<Exercise, 'searchTerms'> & {
@@ -33,6 +34,7 @@ const DEFINITIONS: ExerciseDefinition[] = [
     secondaryMuscles: ['shoulders', 'triceps'],
     category: 'strength',
     equipment: 'dumbbell',
+    bench: 0,
     difficulty: 'intermediate',
     usesWeight: true,
     lowersFirst: true,
@@ -55,6 +57,7 @@ const DEFINITIONS: ExerciseDefinition[] = [
     secondaryMuscles: ['shoulders'],
     category: 'strength',
     equipment: 'dumbbell',
+    bench: 0,
     difficulty: 'beginner',
     usesWeight: true,
     lowersFirst: true,
@@ -77,6 +80,7 @@ const DEFINITIONS: ExerciseDefinition[] = [
     secondaryMuscles: ['chest', 'shoulders'],
     category: 'strength',
     equipment: 'dumbbell',
+    bench: 0,
     difficulty: 'intermediate',
     usesWeight: true,
     lowersFirst: true,
@@ -505,6 +509,7 @@ const DEFINITIONS: ExerciseDefinition[] = [
     secondaryMuscles: ['glutes', 'hamstrings'],
     category: 'strength',
     equipment: 'dumbbell',
+    bench: 0,
     difficulty: 'advanced',
     usesWeight: true,
     lowersFirst: true,
@@ -576,6 +581,233 @@ const DEFINITIONS: ExerciseDefinition[] = [
     defaultSets: 3,
     defaultReps: 10,
   },
+  // ─── With an adjustable bench ──────────────────────────────────────────────
+  {
+    id: 'incline-dumbbell-press',
+    name: 'Schrägbankdrücken',
+    aliases: ['schrägbank drücken', 'incline dumbbell press', 'incline press', 'kurzhantel schrägbankdrücken', 'schrägbank'],
+    description: 'Kurzhanteldrücken auf der Schrägbank – betont die obere Brust und die vordere Schulter.',
+    instructions:
+      'Die Rückenlehne auf etwa 30° stellen. Mit dem Rücken an der Lehne sitzen, Füße fest am Boden, Schulterblätter ' +
+      'zusammen- und nach unten ziehen. Die Kurzhanteln im Obergriff über den Schultern halten. Kontrolliert seitlich ' +
+      'neben die obere Brust absenken, die Ellbogen dabei etwa 45–60° vom Körper entfernt. Kraftvoll senkrecht nach ' +
+      'oben drücken, bis die Arme fast gestreckt sind.',
+    formCues: ['Lehne nicht steiler als 45°', 'Schulterblätter bleiben an der Lehne', 'Hanteln über den Schultern, nicht über dem Gesicht'],
+    breathing: 'Beim Absenken der Hanteln einatmen, beim Hochdrücken ausatmen.',
+    primaryMuscle: 'chest',
+    secondaryMuscles: ['shoulders', 'triceps'],
+    category: 'strength',
+    equipment: 'dumbbell',
+    bench: 30,
+    difficulty: 'intermediate',
+    usesWeight: true,
+    lowersFirst: true,
+    defaultSets: 4,
+    defaultReps: 10,
+  },
+  {
+    id: 'incline-dumbbell-fly',
+    name: 'Schrägbank-Butterflies',
+    aliases: ['incline fly', 'incline flyes', 'incline dumbbell fly', 'schrägbank fliegende', 'fliegende schrägbank'],
+    description: 'Butterflies auf der Schrägbank – dehnt und isoliert die obere Brust.',
+    instructions:
+      'Die Lehne auf etwa 30° stellen und mit dem ganzen Rücken anlehnen. Die Kurzhanteln mit leicht gebeugten Armen ' +
+      'über der Brust halten, die Handflächen zeigen zueinander. In einem weiten Bogen seitlich öffnen, bis die ' +
+      'Oberarme etwa auf Höhe der Lehne sind und die Brust deutlich gedehnt ist; der Ellbogenwinkel bleibt dabei ' +
+      'gleich. Mit Brustspannung im selben Bogen zurückführen.',
+    formCues: ['Ellbogenwinkel nicht verändern', 'Oberarme nicht unter die Lehne sinken lassen', 'Leichter als beim Drücken'],
+    breathing: 'Beim Öffnen der Arme einatmen, beim Zusammenführen ausatmen.',
+    primaryMuscle: 'chest',
+    secondaryMuscles: ['shoulders'],
+    category: 'strength',
+    equipment: 'dumbbell',
+    bench: 30,
+    difficulty: 'beginner',
+    usesWeight: true,
+    lowersFirst: true,
+    defaultSets: 3,
+    defaultReps: 12,
+  },
+  {
+    id: 'dumbbell-pullover',
+    name: 'Überzüge (Pullover)',
+    aliases: ['pullover', 'dumbbell pullover', 'kurzhantel pullover', 'überzug', 'überzüge'],
+    description: 'Eine Kurzhantel mit beiden Händen im Bogen hinter den Kopf führen – dehnt Brust und breiten Rückenmuskel.',
+    instructions:
+      'Rücklings auf der Flachbank liegen, Füße fest am Boden. Eine Kurzhantel senkrecht halten: Beide Handflächen ' +
+      'liegen unter der oberen Hantelscheibe, die Daumen umgreifen den Griff. Mit leicht gebeugten Armen über der Brust ' +
+      'beginnen. Die Hantel in einem Bogen langsam hinter den Kopf absenken, bis die Oberarme etwa in Linie mit dem ' +
+      'Oberkörper sind. Im selben Bogen zurück über die Brust führen.',
+    formCues: ['Ellbogen bleiben leicht gebeugt', 'Rippen unten halten, kein Hohlkreuz', 'Nur so tief, wie die Schultern es zulassen'],
+    breathing: 'Beim Absenken hinter den Kopf einatmen, beim Zurückführen ausatmen.',
+    primaryMuscle: 'chest',
+    secondaryMuscles: ['back', 'triceps'],
+    category: 'strength',
+    equipment: 'dumbbell',
+    bench: 0,
+    difficulty: 'intermediate',
+    usesWeight: true,
+    lowersFirst: true,
+    defaultSets: 3,
+    defaultReps: 12,
+  },
+  {
+    id: 'lying-triceps-extension',
+    name: 'Liegendes Trizepsstrecken',
+    aliases: ['skull crusher', 'skull crushers', 'lying triceps extension', 'french press liegend', 'stirndrücken', 'liegendes trizepsdrücken'],
+    description: 'Trizepsstrecken im Liegen auf der Flachbank – nur die Unterarme bewegen sich.',
+    instructions:
+      'Rücklings auf der Flachbank liegen und die Kurzhanteln im Neutralgriff (Handflächen zueinander) mit gestreckten ' +
+      'Armen über den Schultern halten. Die Oberarme leicht in Richtung Kopf neigen und so fixieren. Nur die Ellbogen ' +
+      'beugen und die Hanteln langsam neben den Kopf absenken. Aus dem Trizeps heraus wieder strecken, ohne die ' +
+      'Oberarme zu bewegen.',
+    formCues: ['Oberarme bleiben ruhig', 'Ellbogen zeigen zur Decke, nicht nach außen', 'Hanteln neben den Kopf, nicht auf die Stirn'],
+    breathing: 'Beim Absenken einatmen, beim Strecken ausatmen.',
+    primaryMuscle: 'triceps',
+    secondaryMuscles: [],
+    category: 'strength',
+    equipment: 'dumbbell',
+    bench: 0,
+    difficulty: 'intermediate',
+    usesWeight: true,
+    lowersFirst: true,
+    defaultSets: 3,
+    defaultReps: 12,
+  },
+  {
+    id: 'seated-shoulder-press',
+    name: 'Schulterdrücken sitzend',
+    aliases: ['seated shoulder press', 'seated dumbbell press', 'seated overhead press', 'kurzhantel schulterdrücken sitzend'],
+    description: 'Überkopfdrücken mit Rückenlehne – stabil und mit klarem Fokus auf die Schultern.',
+    instructions:
+      'Die Rückenlehne fast senkrecht stellen (etwa 80°). Aufrecht sitzen, Rücken an der Lehne, Füße fest am Boden. ' +
+      'Die Kurzhanteln im Obergriff seitlich auf Schulterhöhe halten, die Unterarme senkrecht. Senkrecht nach oben ' +
+      'drücken, bis die Arme fast gestreckt sind, oben die Hanteln leicht zusammenführen. Kontrolliert zurück auf ' +
+      'Schulterhöhe absenken.',
+    formCues: ['Rücken bleibt an der Lehne', 'Unterarme senkrecht unter den Hanteln', 'Oben nicht ganz durchstrecken'],
+    breathing: 'Beim Hochdrücken ausatmen, beim Absenken einatmen.',
+    primaryMuscle: 'shoulders',
+    secondaryMuscles: ['triceps'],
+    category: 'strength',
+    equipment: 'dumbbell',
+    bench: 80,
+    difficulty: 'beginner',
+    usesWeight: true,
+    defaultSets: 3,
+    defaultReps: 10,
+  },
+  {
+    id: 'chest-supported-row',
+    name: 'Brustgestütztes Rudern',
+    aliases: ['chest supported row', 'incline row', 'incline dumbbell row', 'schrägbankrudern', 'rudern schrägbank', 'bauchlage rudern'],
+    description: 'Rudern in Bauchlage auf der Schrägbank – der Rücken arbeitet, ohne den unteren Rücken zu belasten.',
+    instructions:
+      'Die Rückenlehne auf 30–45° stellen und dich mit der Brust auf die Lehne legen, das Kinn knapp über dem oberen ' +
+      'Ende, die Füße fest am Boden. Die Kurzhanteln hängen im Neutralgriff senkrecht unter den Schultern. Beide ' +
+      'Ellbogen nah am Körper nach hinten oben ziehen, bis die Hanteln neben den Rippen sind, und die Schulterblätter ' +
+      'zusammenziehen. Langsam absenken, bis die Arme gestreckt sind.',
+    formCues: ['Brust bleibt auf der Lehne', 'Mit den Ellbogen ziehen, nicht mit den Händen', 'Schultern weg von den Ohren'],
+    breathing: 'Beim Hochziehen ausatmen, beim Absenken einatmen.',
+    primaryMuscle: 'back',
+    secondaryMuscles: ['biceps', 'shoulders'],
+    category: 'strength',
+    equipment: 'dumbbell',
+    bench: 35,
+    difficulty: 'beginner',
+    usesWeight: true,
+    defaultSets: 3,
+    defaultReps: 10,
+  },
+  {
+    id: 'incline-curls',
+    name: 'Schrägbank-Curls',
+    aliases: ['incline curls', 'incline curl', 'incline dumbbell curl', 'schrägbank bizeps curls'],
+    description: 'Bizeps-Curls zurückgelehnt auf der Schrägbank – die hängenden Arme dehnen den Bizeps schon am Start.',
+    instructions:
+      'Die Lehne auf 45–60° stellen und mit dem ganzen Rücken anlehnen. Die Arme hängen mit den Kurzhanteln senkrecht ' +
+      'nach unten, die Handflächen zeigen zum Körper. Die Oberarme bleiben senkrecht, während du die Hanteln durch ' +
+      'Beugen im Ellbogen hochcurlst und die Handgelenke dabei nach außen drehst. Oben kurz halten und langsam ganz ' +
+      'absenken.',
+    formCues: ['Oberarme bleiben senkrecht', 'Schultern bleiben an der Lehne', 'Unten vollständig strecken'],
+    breathing: 'Beim Hochführen der Hanteln ausatmen, beim Ablassen einatmen.',
+    primaryMuscle: 'biceps',
+    secondaryMuscles: ['forearms'],
+    category: 'strength',
+    equipment: 'dumbbell',
+    bench: 55,
+    difficulty: 'beginner',
+    usesWeight: true,
+    defaultSets: 3,
+    defaultReps: 10,
+  },
+  {
+    id: 'concentration-curls',
+    name: 'Konzentrationscurls',
+    aliases: ['concentration curl', 'concentration curls', 'konzentrations curls', 'einarmige curls sitzend'],
+    description: 'Einarmige Curls im Sitzen, der Ellbogen am Oberschenkel abgestützt – Schwung ist unmöglich.',
+    instructions:
+      'Auf das Ende der Bank setzen, die Beine weit gegrätscht, die Füße fest am Boden. Mit geradem Rücken nach vorn ' +
+      'lehnen und die Rückseite des Oberarms an die Innenseite des Oberschenkels legen, die Kurzhantel hängt im ' +
+      'Untergriff. Die freie Hand stützt sich auf das andere Knie. Nur den Unterarm zur Schulter curlen, oben den ' +
+      'Bizeps fest anspannen und langsam absenken, bis der Arm gestreckt ist. Alle Wiederholungen auf einer Seite, ' +
+      'dann wechseln.',
+    formCues: ['Ellbogen bleibt am Oberschenkel', 'Oberkörper bewegt sich nicht', 'Oben eine Sekunde anspannen'],
+    breathing: 'Beim Hochcurlen ausatmen, beim Absenken einatmen.',
+    primaryMuscle: 'biceps',
+    secondaryMuscles: ['forearms'],
+    category: 'strength',
+    equipment: 'dumbbell',
+    bench: 0,
+    difficulty: 'beginner',
+    usesWeight: true,
+    defaultSets: 3,
+    defaultReps: 10,
+  },
+  {
+    id: 'hip-thrust',
+    name: 'Hip Thrust',
+    aliases: ['hip thrust', 'hip thrusts', 'hüftstrecken', 'hüftheben', 'beckenheben bank', 'glute bridge bank'],
+    description: 'Hüftstrecken mit dem oberen Rücken auf der Bank – eine der wirksamsten Übungen für das Gesäß.',
+    instructions:
+      'Mit dem Rücken vor die quer stehende Bank setzen und den oberen Rücken knapp unter den Schulterblättern auf die ' +
+      'Kante legen. Die Füße stehen hüftbreit flach am Boden, eine Kurzhantel liegt quer auf der Hüfte und wird mit ' +
+      'beiden Händen gehalten. Über die Fersen die Hüfte nach oben drücken, bis Schultern, Hüfte und Knie eine Linie ' +
+      'bilden, die Knie oben etwa im rechten Winkel. Oben das Gesäß fest anspannen, dann die Hüfte kontrolliert ' +
+      'absenken.',
+    formCues: ['Kinn leicht zur Brust, Blick nach vorn', 'Oben kein Hohlkreuz – Gesäß anspannen', 'Knie zeigen in Richtung der Fußspitzen'],
+    breathing: 'Beim Hochdrücken der Hüfte ausatmen, beim Absenken einatmen.',
+    primaryMuscle: 'glutes',
+    secondaryMuscles: ['hamstrings', 'quads'],
+    category: 'strength',
+    equipment: 'dumbbell',
+    bench: 0,
+    difficulty: 'beginner',
+    usesWeight: true,
+    defaultSets: 3,
+    defaultReps: 12,
+  },
+  {
+    id: 'step-ups',
+    name: 'Step-ups',
+    aliases: ['step up', 'step ups', 'aufsteiger', 'auf die bank steigen', 'bank steigen'],
+    description: 'Einbeiniges Aufsteigen auf die Bank – kräftigt Beine und Gesäß und schult das Gleichgewicht.',
+    instructions:
+      'Vor der quer stehenden Bank stehen, die Kurzhanteln hängen seitlich. Einen Fuß vollständig auf die Bank setzen. ' +
+      'Über die Ferse dieses Beins nach oben drücken, bis du aufrecht auf der Bank stehst, und den hinteren Fuß ' +
+      'dazustellen. Mit demselben Fuß kontrolliert wieder absteigen. Erst alle Wiederholungen mit einem Bein, dann ' +
+      'wechseln.',
+    formCues: ['Aus dem vorderen Bein drücken, nicht abspringen', 'Knie über dem Fuß, nicht nach innen', 'Nur auf einer stabilen Bank, die nicht kippt'],
+    breathing: 'Beim Aufsteigen ausatmen, beim Absteigen einatmen.',
+    primaryMuscle: 'quads',
+    secondaryMuscles: ['glutes', 'hamstrings'],
+    category: 'strength',
+    equipment: 'dumbbell',
+    bench: 0,
+    difficulty: 'intermediate',
+    usesWeight: true,
+    defaultSets: 3,
+    defaultReps: 10,
+  },
 ]
 
 /**
@@ -607,6 +839,17 @@ export const CATALOG_ORDER = [
   'front-raises',
   'russian-twists',
   'calf-raises',
+  // With an adjustable bench: the staples of a home bench first, then the isolation work.
+  'chest-supported-row',
+  'incline-dumbbell-press',
+  'seated-shoulder-press',
+  'hip-thrust',
+  'incline-curls',
+  'step-ups',
+  'dumbbell-pullover',
+  'lying-triceps-extension',
+  'incline-dumbbell-fly',
+  'concentration-curls',
   // More coordination, then the advanced exercises.
   'arnold-press',
   'thrusters',

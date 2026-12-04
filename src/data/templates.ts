@@ -7,7 +7,8 @@ type BuiltInId = keyof ReturnType<typeof messages>['tracker']['builtInTemplates'
 
 /**
  * Ready-made days: a push/pull/legs split, an arm day, one full-body day with push and pull, a harder
- * full-body day for the next step and a day without dumbbells.
+ * full-body day for the next step, a day without dumbbells, and two days on the adjustable bench
+ * (upper body, and full body with the legs).
  */
 const BUILT_IN: { id: BuiltInId; exerciseIds: string[] }[] = [
   {
@@ -23,6 +24,14 @@ const BUILT_IN: { id: BuiltInId; exerciseIds: string[] }[] = [
   { id: 'builtin-full-body', exerciseIds: ['squats', 'wide-grip-bench-press', 'bent-over-row', 'military-press', 'crunches'] },
   { id: 'builtin-advanced', exerciseIds: ['thrusters', 'bulgarian-split-squat', 'renegade-rows', 'arnold-press', 'v-ups'] },
   { id: 'builtin-bodyweight', exerciseIds: ['push-ups', 'pike-push-ups', 'diamond-push-ups', 'v-ups'] },
+  {
+    id: 'builtin-bench-upper',
+    exerciseIds: ['incline-dumbbell-press', 'chest-supported-row', 'seated-shoulder-press', 'dumbbell-pullover', 'incline-curls', 'lying-triceps-extension'],
+  },
+  {
+    id: 'builtin-bench-full-body',
+    exerciseIds: ['step-ups', 'wide-grip-bench-press', 'hip-thrust', 'chest-supported-row', 'incline-dumbbell-fly', 'concentration-curls'],
+  },
 ]
 
 /** Catalog defaults (sets × reps) for each exercise; weights stay open. */

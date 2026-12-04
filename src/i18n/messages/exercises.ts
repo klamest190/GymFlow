@@ -13,13 +13,14 @@ export const exercises = define(
     search: 'Übung suchen',
     clearSearch: 'Suche leeren',
     filterByMuscle: 'Nach Muskelgruppe filtern',
+    filterByGear: 'Nach Ausrüstung filtern',
     loading: 'Übungen werden geladen',
     /** After "Zuletzt": lower-case "heute" and "gestern", otherwise as `formatDaysAgo` puts it. */
     lastDone: (label: string, isRecent: boolean) => `Zuletzt ${isRecent ? label.toLowerCase() : label}`,
     lockedInGuestMode: (exercise: string) => `${exercise}, gesperrt im Gastmodus`,
     noneFound: 'Keine Übung gefunden',
     tryOtherSearch: 'Versuche einen anderen Suchbegriff oder eine andere Muskelgruppe.',
-    noneForMuscle: 'Für diese Muskelgruppe gibt es keine Übung.',
+    noneForFilters: 'Für diese Auswahl gibt es keine Übung.',
     resetFilters: 'Filter zurücksetzen',
 
     // Detail sheet
@@ -62,12 +63,13 @@ export const exercises = define(
     search: 'Search exercises',
     clearSearch: 'Clear search',
     filterByMuscle: 'Filter by muscle group',
+    filterByGear: 'Filter by equipment',
     loading: 'Loading exercises',
     lastDone: (label: string, isRecent: boolean) => `Last: ${isRecent ? label.toLowerCase() : label}`,
     lockedInGuestMode: (exercise: string) => `${exercise}, locked in guest mode`,
     noneFound: 'No exercise found',
     tryOtherSearch: 'Try a different search term or another muscle group.',
-    noneForMuscle: 'There is no exercise for this muscle group.',
+    noneForFilters: 'There is no exercise for this selection.',
     resetFilters: 'Reset filters',
 
     addedToday: 'Added today',

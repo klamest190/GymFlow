@@ -58,6 +58,11 @@ export interface Exercise {
   secondaryMuscles: MuscleGroup[]
   category: ExerciseCategory
   equipment: Equipment
+  /**
+   * Done on an adjustable bench: the back rest's angle above level in degrees (0 = flat bench).
+   * Missing when no bench is needed.
+   */
+  bench?: number
   difficulty: Difficulty
   /** Whether the tracker shows a weight field for this exercise. */
   usesWeight: boolean

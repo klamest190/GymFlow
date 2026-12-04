@@ -1,6 +1,7 @@
 import { cameraFraming, orbitFraming, type Camera, type Framing, type ScenePoint } from './camera'
+import { BENCH, backRest, benchToWorld, type BenchPlacement } from './bench'
 import { skeletonAt, type BodyPart, type ExerciseAnimationSpec } from './poses'
-import { LENGTH, add, cross, dot, normalize, rotateAround, scale, sub, type Skeleton, type Vec3 } from './rig'
+import { LENGTH, add, cross, dot, lerp3, normalize, rotateAround, scale, sub, type Skeleton, type Vec3 } from './rig'
 
 /** Color roles; `ExerciseFigure` maps them to the --figure-* CSS tokens. */
 export type Paint = 'body' | 'highlight' | 'soft' | 'gear' | 'ground'
@@ -22,8 +23,11 @@ export type Shape =
   | { kind: 'hull'; points: Vec3[]; sheen: Vec3[]; paint: Paint; bias?: number }
   /** Short cylinder (weight plate, dumbbell head). */
   | { kind: 'disc'; center: Vec3; axis: Vec3; radius: number; thickness: number; paint: Paint }
-  /** Axis-aligned box (bench pad). */
-  | { kind: 'box'; min: Vec3; max: Vec3; paint: Paint }
+  /**
+   * Box (bench pad) around `center`, its half edges along `axes`; the second one points out of the
+   * padded top.
+   */
+  | { kind: 'box'; center: Vec3; axes: readonly [Vec3, Vec3, Vec3]; paint: Paint }
   /**
    * Parts that always stay together in the painting order, at the depth of the first one. Drawn
    * in the given order, or back to front among themselves when `sorted`.
@@ -63,7 +67,6 @@ const TORSO_SECTIONS = [
   [47, 15.5, 8, 0],
 ] as const
 
-const BENCH = { min: [-14, 33, -66] as Vec3, max: [14, 39, 26] as Vec3, legsZ: [-54, 14] }
 /** A small (about 5 kg) dumbbell: head distance from the hand, head size. */
 const DUMBBELL = { headAt: 6.5, headRadius: 5, headThickness: 5 }
 const SIDEWAYS: Vec3 = [1, 0, 0]
@@ -126,7 +129,8 @@ function torso(s: Skeleton, paint: (part: BodyPart) => Paint): Shape {
  * the torso frame (`spec.handle`).
  */
 export function handleAxis(spec: ExerciseAnimationSpec, s: Skeleton, side: 0 | 1): Vec3 | null {
-  if (spec.equipment !== 'dumbbells') return null
+  if (spec.equipment === 'none') return null
+  if (spec.equipment === 'dumbbell' && (spec.heldBy ?? 'both') !== side) return null
   const outwardSide = side === 0 ? s.lateral : scale(s.lateral, -1)
   const forearm = normalize(sub(s.hands[side], s.elbows[side]))
   // A forearm pointing straight out to the side has no "across" from the torso's side axis.
@@ -148,23 +152,77 @@ function hand(s: Skeleton, side: 0 | 1, axis: Vec3 | null): Shape {
   const center = s.hands[side]
   const fist: Shape = { kind: 'sphere', center, radius: RADIUS.hand, paint: 'body', bias: 1 }
   if (!axis) return fist
+  return { kind: 'group', shapes: [...dumbbell(center, axis), fist], sorted: true }
+}
+
+/** Handle and both heads of a dumbbell around `center`, the handle along `axis`. */
+function dumbbell(center: Vec3, axis: Vec3): Shape[] {
   const { headAt, headRadius, headThickness } = DUMBBELL
   const heads = ([1, -1] as const).map(
     (sign): Shape => ({ kind: 'disc', center: add(center, scale(axis, sign * headAt)), axis, radius: headRadius, thickness: headThickness, paint: 'gear' }),
   )
   const bar: Shape = { kind: 'capsule', a: add(center, scale(axis, -headAt)), b: add(center, scale(axis, headAt)), radius: 1.5, paint: 'gear' }
-  return { kind: 'group', shapes: [bar, ...heads, fist], sorted: true }
+  return [bar, ...heads]
 }
 
-function bench(): Shape[] {
-  const { min, max, legsZ } = BENCH
-  return [
-    ...legsZ.flatMap((z): Shape[] => [
-      { kind: 'capsule', a: [0, min[1], z], b: [0, 1.5, z], radius: 2.6, paint: 'ground' },
-      { kind: 'capsule', a: [-11, 1.5, z], b: [11, 1.5, z], radius: 2, paint: 'ground' },
-    ]),
-    { kind: 'box', min, max, paint: 'ground' },
-  ]
+/**
+ * One dumbbell held in both hands: across between them like a short bar (on the hips), or
+ * upright with the palms under its top head and the handle along the forearms (pullover).
+ */
+function sharedDumbbell(spec: ExerciseAnimationSpec, s: Skeleton): Shape[] {
+  if (spec.equipment !== 'dumbbell' || (spec.heldBy ?? 'both') !== 'both') return []
+  const middle = lerp3(s.hands[0], s.hands[1], 0.5)
+  if (spec.held === 'upright') {
+    const axis = normalize(sub(middle, lerp3(s.elbows[0], s.elbows[1], 0.5)))
+    return [{ kind: 'group', shapes: dumbbell(sub(middle, scale(axis, DUMBBELL.headAt - 1)), axis), sorted: true }]
+  }
+  return [{ kind: 'group', shapes: dumbbell(middle, normalize(sub(s.hands[0], s.hands[1]))), sorted: true }]
+}
+
+/** The corners of a box, and the four of its padded top (in order around it). */
+export function boxCorners(box: Extract<Shape, { kind: 'box' }>): { all: Vec3[]; top: Vec3[] } {
+  const [across, up, along] = box.axes
+  const corner = (a: number, b: number, c: number) => add(add(add(box.center, scale(across, a)), scale(up, b)), scale(along, c))
+  return {
+    all: [-1, 1].flatMap((a) => [-1, 1].flatMap((b) => [-1, 1].map((c) => corner(a, b, c)))),
+    top: [corner(-1, 1, -1), corner(1, 1, -1), corner(1, 1, 1), corner(-1, 1, 1)],
+  }
+}
+
+function bench(placement: BenchPlacement): Shape[] {
+  const { halfWidth, top, thickness, head, foot, legsZ } = BENCH
+  const world = (point: Vec3) => benchToWorld(placement, point)
+  const direction = (vector: Vec3) => sub(world(vector), world([0, 0, 0]))
+  const pad = (center: Vec3, up: Vec3, along: Vec3, length: number): Shape => ({
+    kind: 'box',
+    center: world(center),
+    axes: [direction([halfWidth, 0, 0]), direction(scale(up, thickness / 2)), direction(scale(along, length / 2))],
+    paint: 'ground',
+  })
+  const incline = placement.incline ?? 0
+  // A raised back rest stands on its strut instead of the rear post.
+  const frame = legsZ.flatMap((z, index): Shape[] => [
+    ...(incline > 0 && index === 0 ? [] : [{ kind: 'capsule', a: world([0, top - thickness, z]), b: world([0, 1.5, z]), radius: 2.6, paint: 'ground' } as const]),
+    { kind: 'capsule', a: world([-11, 1.5, z]), b: world([11, 1.5, z]), radius: 2, paint: 'ground' },
+  ])
+  if (incline === 0) {
+    return [...frame, pad([0, top - thickness / 2, (head + foot) / 2], [0, 1, 0], [0, 0, 1], foot - head)]
+  }
+  const rest = backRest(incline)
+  const length = BENCH.pivot - head
+  const below = (point: Vec3) => sub(point, scale(rest.normal, thickness / 2))
+  // The strut that holds the back rest up, from the rear foot of the frame.
+  const strut: Shape = {
+    kind: 'capsule',
+    a: world([0, 1.5, legsZ[0]]),
+    b: world(below(add(rest.pivot, scale(rest.along, length * 0.45)))),
+    radius: 2.2,
+    paint: 'ground',
+  }
+  const seat = pad([0, top - thickness / 2, (BENCH.pivot + foot) / 2], [0, 1, 0], [0, 0, 1], foot - BENCH.pivot)
+  const back = pad(below(add(rest.pivot, scale(rest.along, length / 2))), rest.normal, rest.along, length)
+  // Seat and back rest meet at the pivot; the one nearer the camera is painted last.
+  return [...frame, strut, { kind: 'group', shapes: [seat, back], sorted: true }]
 }
 
 export function buildScene(spec: ExerciseAnimationSpec, s: Skeleton): Scene {
@@ -212,8 +270,9 @@ export function buildScene(spec: ExerciseAnimationSpec, s: Skeleton): Scene {
       },
     )
   }
+  body.push(...sharedDumbbell(spec, s))
 
-  return { props: spec.ground === 'bench' ? bench() : [], body, axis: { origin: s.pelvis, direction: s.spine } }
+  return { props: spec.ground === 'bench' ? bench(spec.bench ?? {}) : [], body, axis: { origin: s.pelvis, direction: s.spine } }
 }
 
 /** Every point the scene draws, with its drawn radius: what the camera framing must fit. */
@@ -235,10 +294,7 @@ export function scenePoints({ props, body }: Pick<Scene, 'props' | 'body'>): Sce
       case 'disc':
         return [[shape.center, shape.radius]]
       case 'box':
-        return [
-          [shape.min, 0],
-          [shape.max, 0],
-        ]
+        return boxCorners(shape).all.map((point) => [point, 0] as const)
     }
   })
 }

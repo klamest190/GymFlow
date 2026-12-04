@@ -3,7 +3,7 @@ import { STAGE, projector, type Camera, type Projected, type Projector } from '.
 import type { ExerciseAnimationSpec } from './poses'
 import { add, cross, dot, normalize, scale, sub, type Skeleton, type Vec3 } from './rig'
 import { bodyRank, paintOrder, type Rank } from './paintOrder'
-import { buildScene, scenePoints, type CapsuleEnd, type Paint, type Shape, type StageLayout } from './scene'
+import { boxCorners, buildScene, scenePoints, type CapsuleEnd, type Paint, type Shape, type StageLayout } from './scene'
 
 // Colors come from CSS tokens (index.css → --figure-*), so the figure follows light/dark mode.
 const TOKEN: Record<Paint, string> = {
@@ -133,22 +133,17 @@ function renderShape(shape: Shape, project: Projector, key: string, fogged: bool
       )
     }
     case 'box': {
-      const [x0, y0, z0] = shape.min
-      const [x1, y1, z1] = shape.max
-      const corners: Vec3[] = [x0, x1].flatMap((x) => [y0, y1].flatMap((y) => [z0, z1].map((z): Vec3 => [x, y, z])))
-      const top: Vec3[] = [
-        [x0, y1, z0],
-        [x1, y1, z0],
-        [x1, y1, z1],
-        [x0, y1, z1],
-      ]
+      const { all, top } = boxCorners(shape)
+      // The padded top only shows from its own side (a raised back rest seen from behind).
+      const center = scale(add(add(top[0], top[1]), add(top[2], top[3])), 0.25)
+      const facing = dot(sub(project.eye, center), shape.axes[1]) > 0
       return (
         <g key={key}>
           <polygon
-            points={pointsAttr(hull(corners.map((point) => flat(project(point)))))}
+            points={pointsAttr(hull(all.map((point) => flat(project(point)))))}
             fill={`color-mix(in srgb, var(${TOKEN[shape.paint]}) 72%, var(--figure-gear))`}
           />
-          <polygon points={pointsAttr(top.map((point) => flat(project(point))))} fill={tone(shape.paint)} />
+          {facing && <polygon points={pointsAttr(top.map((point) => flat(project(point))))} fill={tone(shape.paint)} />}
         </g>
       )
     }

@@ -1,3 +1,4 @@
+import { BENCH, backRest, benchToWorld, type BenchPlacement } from './bench'
 import type { Camera } from './camera'
 import {
   HIP_HALF_WIDTH,
@@ -10,6 +11,7 @@ import {
   normalize,
   scale,
   seg,
+  slerp,
   solvePose,
   sub,
   withFeet,
@@ -55,14 +57,20 @@ export interface ExerciseAnimationSpec {
   /** Seconds for from → to and back; slow on the lowering (eccentric) part. */
   tempo: readonly [number, number]
   highlight: { primary: BodyPart[]; secondary?: BodyPart[] }
-  /** Two light dumbbells, one per hand, or none for bodyweight exercises. */
-  equipment: 'none' | 'dumbbells'
+  /** Two light dumbbells, one per hand, a single one, or none for bodyweight exercises. */
+  equipment: 'none' | 'dumbbells' | 'dumbbell'
+  /** With a single dumbbell: the hand that holds it (side index), or both hands together (default). */
+  heldBy?: 0 | 1 | 'both'
+  /** A single dumbbell in both hands: across between them (default) or upright, palms under its top head. */
+  held?: 'across' | 'upright'
   /**
    * Dumbbell handle direction in the torso frame [outward, up the spine, out of the chest]; default
    * sideways. Ignored when the poses set `forearmRoll`: then the handle turns with the forearm.
    */
   handle?: Vec3
   ground: 'floor' | 'bench'
+  /** Where the bench stands and how far its back rest is raised; default flat, along the figure. */
+  bench?: BenchPlacement
   /** Progress (0 = from, 1 = to) for the still image in lists. */
   still: number
   /**
@@ -256,6 +264,99 @@ const planted =
     [x, y, z],
     [-x, y, z],
   ]
+
+/** How far the pelvis sits above the bench pad, and the spine lies off a pad under the back or chest. */
+const ON_PAD = 10
+const OFF_PAD = 9.5
+
+/**
+ * Seated on an adjustable bench, the back against the back rest raised `incline` degrees, the head in
+ * line with it (`nod` tips it forward), the feet on the floor in front.
+ */
+const reclined = (incline: number, nod = 0): Pose => {
+  const { pivot } = backRest(incline)
+  const angle = (incline * Math.PI) / 180
+  // The pelvis rests on the seat and against the back rest at the same time.
+  const forward = (OFF_PAD - ON_PAD * Math.cos(angle)) / Math.sin(angle)
+  return {
+    root: [0, BENCH.top + ON_PAD, pivot[2] + forward],
+    torso: seg(-90 - incline),
+    head: seg(-90 - incline + nod),
+    arms: both(limb(0, 0)),
+    legs: both(limb([75, 15], [6, 8])),
+  }
+}
+
+/** Dumbbell press path on a raised back rest: from over the shoulders down beside the upper chest. */
+const inclineGrip = (halfGrip: number) => (s: Skeleton, t: number) =>
+  inTorso(s, s.shoulderCenter, lerp3([halfGrip - 2, 1, 48], [halfGrip, -9, 12.5], t))
+
+/** Butterfly arc: the hands move at a constant distance from the shoulders, the elbow angle stays fixed. */
+const flyArc = (s: Skeleton, t: number): [Vec3, Vec3] => {
+  const angle = ((-12 + 92 * t) * Math.PI) / 180
+  const offset: Vec3 = [Math.sin(angle) * 45, 3, Math.cos(angle) * 45]
+  return [inTorso(s, s.shoulders[0], offset)[0], inTorso(s, s.shoulders[1], offset)[1]]
+}
+
+/** The incline bench for chest-supported rows: turned around, so the back rest rises in front of the figure. */
+const ROW_BENCH: BenchPlacement = { incline: 35, turn: 180 }
+/** Face down on that back rest, chest on the pad and the shoulders just past its top edge. */
+const proneOnRest = (): Pose => {
+  const { pivot, along, normal } = backRest(ROW_BENCH.incline ?? 0)
+  const world = (point: Vec3) => benchToWorld(ROW_BENCH, point)
+  const direction = (vector: Vec3) => sub(world(vector), world([0, 0, 0]))
+  const spine = direction(along)
+  return {
+    root: add(add(world(pivot), scale(direction(normal), ON_PAD)), scale(spine, 14)),
+    torso: spine,
+    head: seg(132),
+    arms: both(limb(0, 0)),
+    legs: both(limb([-30, 12], [-30, 12])),
+  }
+}
+
+/** The bench across behind the figure for hip thrusts; the upper back rests on its near edge. */
+const THRUST_BENCH: BenchPlacement = { turn: 90, at: [20, 0, -38] }
+/** Shoulder center of the hip thrust: on the bench edge, where the body pivots. */
+const THRUST_SHOULDERS: Vec3 = [0, 49, -30]
+/** On the shoulders, hips at `torso` (the spine's `seg` angle): the pelvis follows from the fixed shoulders. */
+const thrust = (torso: number, head: number): Pose => ({
+  root: sub(THRUST_SHOULDERS, scale(seg(torso), LENGTH.torso)),
+  torso: seg(torso),
+  head: seg(head),
+  arms: both(limb(0, 0)),
+  legs: both(limb([60, 10], [-20, 6])),
+})
+
+/** The bench across in front of the figure for step-ups, its near edge at z = 0. */
+const STEP_BENCH: BenchPlacement = { turn: 90, at: [20, 0, 14] }
+/** The leading (+x) ankle on the bench (root); the trailing foot starts on the floor behind. */
+const STEP_ANKLE: Vec3 = [10, BENCH.top + 4, 12]
+
+/** Concentration curls: seated on the end of the flat bench, legs wide, leaning forward. */
+const concentration: Pose = {
+  root: [0, BENCH.top + ON_PAD, 18],
+  torso: seg(118),
+  head: seg(132),
+  arms: both(limb(0, 0)),
+  legs: both(limb([70, 32], [0, 12])),
+  forearmRoll: 90,
+}
+/**
+ * The curling (-x) elbow: an upper arm's length from the shoulder toward the inside of the -x knee,
+ * where it rests against the thigh. Fixed, because only the forearm moves.
+ */
+const CONCENTRATION_ELBOW = (() => {
+  const s = solvePose(GROUNDED, concentration)
+  const thigh = add(lerp3(s.hips[1], s.knees[1], 0.85), [6, 6, 0])
+  return add(s.shoulders[1], scale(normalize(sub(thigh, s.shoulders[1])), LENGTH.upperArm))
+})()
+/** Side-relative pole that makes the inverse kinematics put the -x elbow exactly there. */
+const CONCENTRATION_POLE: Vec3 = (() => {
+  const s = solvePose(GROUNDED, concentration)
+  const [x, y, z] = sub(CONCENTRATION_ELBOW, s.shoulders[1])
+  return [-x, y, z]
+})()
 
 /**
  * The animation frame for a position of the training wave (`height` 0 bottom to 1 top, see
@@ -753,5 +854,188 @@ export const EXERCISE_ANIMATIONS: Record<string, ExerciseAnimationSpec> = {
     ground: 'floor',
     still: 0.5,
     camera: { yaw: -35, pitch: 10 },
+  },
+  'incline-dumbbell-press': {
+    // Back rest at 30°: the dumbbells travel straight up over the shoulders and down beside the upper chest.
+    setup: GROUNDED,
+    from: reclined(30),
+    to: reclined(30),
+    grip: { at: inclineGrip(30), elbows: both([0.8, -1, 0.35]) },
+    tempo: [1.6, 1],
+    highlight: { primary: ['chest'], secondary: ['shoulders', 'upperArms'] },
+    equipment: 'dumbbells',
+    ground: 'bench',
+    bench: { incline: 30 },
+    still: 0,
+    camera: { yaw: -128, pitch: 22 },
+  },
+  'incline-dumbbell-fly': {
+    // Butterflies on the 30° back rest: the arc stretches the upper chest.
+    setup: GROUNDED,
+    from: reclined(30),
+    to: reclined(30),
+    grip: { at: flyArc, elbows: both([1, -0.7, 0.2]) },
+    tempo: [1.6, 1.2],
+    highlight: { primary: ['chest'], secondary: ['shoulders'] },
+    equipment: 'dumbbells',
+    handle: ALONG_SPINE,
+    ground: 'bench',
+    bench: { incline: 30 },
+    still: 0.35,
+    camera: { yaw: -128, pitch: 22 },
+  },
+  'dumbbell-pullover': {
+    // One dumbbell, both palms under its top head: from over the chest the slightly bent arms swing
+    // back past the head until they are about in line with the body.
+    setup: GROUNDED,
+    from: lying,
+    to: lying,
+    grip: {
+      at: (s, t) => {
+        const angle = ((4 + 100 * t) * Math.PI) / 180
+        return inTorso(s, s.shoulderCenter, [5, Math.sin(angle) * 45, Math.cos(angle) * 45])
+      },
+      elbows: both([1, 0.2, 0]),
+    },
+    tempo: [1.8, 1.2],
+    highlight: { primary: ['chest'], secondary: ['back', 'upperArms'] },
+    equipment: 'dumbbell',
+    held: 'upright',
+    ground: 'bench',
+    still: 0.6,
+    camera: { yaw: -112, pitch: 22 },
+  },
+  'lying-triceps-extension': {
+    // Upper arms point up and a little toward the head and stay still; only the forearms lower the
+    // dumbbells beside the head, in the neutral grip.
+    setup: GROUNDED,
+    from: { ...lying, arms: both(limb([-166, 7], [-172, 7])), forearmRoll: 0 },
+    to: { ...lying, arms: both(limb([-160, 7], [-48, 9])), forearmRoll: 0 },
+    tempo: [1.6, 1],
+    highlight: { primary: ['upperArms'] },
+    equipment: 'dumbbells',
+    ground: 'bench',
+    still: 1,
+    camera: { yaw: -108, pitch: 20 },
+  },
+  'seated-shoulder-press': {
+    // Back rest almost upright (80°): the back stays against it while the dumbbells go from shoulder
+    // height straight overhead.
+    setup: GROUNDED,
+    from: reclined(80, 6),
+    to: reclined(80, 6),
+    grip: { at: (s, t) => inTorso(s, s.shoulderCenter, lerp3([26, 4, 6], [20, 50, 2], t)), elbows: both([0.8, -1, 0.3]) },
+    tempo: [1, 1.6],
+    highlight: { primary: ['shoulders'], secondary: ['upperArms'] },
+    equipment: 'dumbbells',
+    ground: 'bench',
+    bench: { incline: 80 },
+    still: 1,
+    camera: { yaw: -40, pitch: 10 },
+  },
+  'chest-supported-row': {
+    // Face down on the 35° back rest, feet on the floor behind: both dumbbells row from hanging
+    // straight down up beside the ribs, the chest stays on the pad.
+    setup: GROUNDED,
+    from: { ...proneOnRest(), forearmRoll: 0 },
+    to: { ...proneOnRest(), forearmRoll: 0 },
+    stance: { at: () => [[20, 4, -32], [-20, 4, -32]], knees: both([0.3, -0.4, 1]) },
+    grip: { at: rowHands, elbows: both(behindTorso(125)) },
+    tempo: [1, 1.6],
+    highlight: { primary: ['back'], secondary: ['upperArms', 'shoulders'] },
+    equipment: 'dumbbells',
+    ground: 'bench',
+    bench: ROW_BENCH,
+    still: 1,
+    camera: { yaw: -112, pitch: 18 },
+  },
+  'incline-curls': {
+    // Reclined on the 55° back rest, the arms hang straight down behind the body: the biceps starts
+    // stretched. The upper arms stay vertical, the wrists turn out on the way up.
+    setup: GROUNDED,
+    from: { ...reclined(55, 12), arms: both(limb([0, 12], [2, 10])), forearmRoll: 0 },
+    to: { ...reclined(55, 12), arms: both(limb([4, 12], [140, 8])), forearmRoll: 90 },
+    phases: { forearms: [0, 0.6] },
+    tempo: [1, 1.6],
+    highlight: { primary: ['upperArms'], secondary: ['forearms'] },
+    equipment: 'dumbbells',
+    ground: 'bench',
+    bench: { incline: 55 },
+    still: 1,
+    camera: { yaw: -62, pitch: 14 },
+  },
+  'concentration-curls': {
+    // Seated on the end of the bench, the -x elbow braced against the inside of the thigh: only the
+    // forearm curls the dumbbell up toward the shoulder. The free hand rests on the other knee.
+    setup: GROUNDED,
+    from: concentration,
+    to: concentration,
+    grip: {
+      at: (s, t) => {
+        const hanging = normalize([0.12, -1, 0.05])
+        const curled = normalize(add(scale(normalize(sub(s.shoulders[1], CONCENTRATION_ELBOW)), 0.6), [0, 0.6, 0.15]))
+        return [add(lerp3(s.hips[0], s.knees[0], 0.78), [0, 8, 0]), add(CONCENTRATION_ELBOW, scale(slerp(hanging, curled, t), LENGTH.forearm))]
+      },
+      elbows: [[1, 0.4, 0.2], CONCENTRATION_POLE],
+    },
+    tempo: [1, 1.6],
+    highlight: { primary: ['upperArms'], secondary: ['forearms'] },
+    equipment: 'dumbbell',
+    heldBy: 1,
+    ground: 'bench',
+    still: 1,
+    camera: { yaw: -24, pitch: 18 },
+  },
+  'hip-thrust': {
+    // Upper back on the bench edge, feet flat on the floor, one dumbbell across the hips: the hips
+    // drive up until the body is a straight line from the shoulders to the knees.
+    setup: GROUNDED,
+    from: thrust(-118, -128),
+    to: thrust(-92, -122),
+    stance: { at: () => [[13, 4, 48], [-13, 4, 48]], knees: both([0.25, 1, 0.4]) },
+    grip: { at: (s) => inTorso(s, s.pelvis, [9, 3, 14]), elbows: both([1, 0.2, 0.3]) },
+    tempo: [1, 1.6],
+    highlight: { primary: ['lowerBack'], secondary: ['thighs'] },
+    equipment: 'dumbbell',
+    ground: 'bench',
+    bench: THRUST_BENCH,
+    still: 1,
+    camera: { yaw: -68, pitch: 12 },
+  },
+  'step-ups': {
+    // The +x foot stands on the bench (root) the whole set; that leg pushes the body up, the trailing
+    // foot leaves the floor last and lands beside it. Dumbbells hang at the sides.
+    setup: STANDING,
+    from: {
+      ...standing,
+      root: STEP_ANKLE,
+      torso: seg(160),
+      head: seg(168),
+      legs: [limb([88, 3], [-35, 2]), limb([-20, 3], [-30, 3])],
+      feet: [seg(90, 8), seg(35)],
+    },
+    to: { ...standing, root: STEP_ANKLE, legs: both(limb([0, 3], [0, 3])), feet: both(seg(90, 8)) },
+    stance: {
+      at: (_, t) => {
+        const u = stage(t, 0.3, 1)
+        const [start, lift, end]: Vec3[] = [
+          [-10, 9, -20],
+          [-11, 72, -10],
+          [-11, BENCH.top + 4.5, 12],
+        ]
+        return [null, lerp3(lerp3(start, lift, u), lerp3(lift, end, u), u)]
+      },
+      knees: both([0.1, 0, 1]),
+    },
+    grip: { at: (s) => [add(s.shoulders[0], [9, -49, 0]), add(s.shoulders[1], [-9, -49, 0])], elbows: both([0.3, 0, -1]) },
+    phases: { torso: [0, 0.8] },
+    tempo: [1.2, 1.6],
+    highlight: { primary: ['thighs'], secondary: ['lowerBack'] },
+    equipment: 'dumbbells',
+    handle: FORWARD,
+    ground: 'bench',
+    bench: STEP_BENCH,
+    still: 0.5,
+    camera: { yaw: -70, pitch: 12 },
   },
 }

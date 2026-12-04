@@ -14,6 +14,7 @@ import { EXERCISE_HISTORY_DAYS, FILTERABLE_MUSCLES, useExercises, type MuscleFil
 import { groupByRegion } from '../../lib/catalogSections'
 import { daysBetween, formatDaysAgo, todayKey } from '../../lib/dates'
 import { fade } from '../../lib/motion'
+import { equipmentLabel, GEAR_FILTERS, type GearFilter } from '../../lib/gear'
 import type { ExerciseSession } from '../../lib/exerciseHistory'
 import { nextPlannedSet } from '../../lib/plannedSet'
 import { newSetValues } from '../../lib/workoutMath'
@@ -29,6 +30,7 @@ const muscleOptions = (t: Messages): FilterOption<MuscleFilter>[] => [
   { value: 'all', label: t.exercises.allMuscles },
   ...FILTERABLE_MUSCLES.map((group) => ({ value: group, label: t.catalog.muscles[group], dot: MUSCLE_GROUP_TINTS[group] })),
 ]
+const gearOptions = (t: Messages): FilterOption<GearFilter>[] => GEAR_FILTERS.map((gear) => ({ value: gear, label: t.catalog.gear[gear] }))
 const SKELETON_CARDS = 6
 /** A gallery: two figures side by side on phones, up to four on wide screens. */
 const GRID = 'grid grid-cols-2 gap-2.5 sm:grid-cols-3 sm:gap-3 xl:grid-cols-4'
@@ -100,6 +102,13 @@ export function ExerciseCatalog() {
           value={catalog.muscle}
           onChange={catalog.setMuscle}
           options={muscleOptions(t)}
+          className="[--row-inset:--spacing(3)] lg:[--row-inset:--spacing(4)]"
+        />
+        <FilterPills
+          label={t.exercises.filterByGear}
+          value={catalog.gear}
+          onChange={catalog.setGear}
+          options={gearOptions(t)}
           className="[--row-inset:--spacing(3)] lg:[--row-inset:--spacing(4)]"
         />
       </div>
@@ -223,7 +232,7 @@ function ExerciseCard({
         <span className="flex flex-1 flex-col px-2 pb-2 pt-3">
           <h3 className={`headline text-[19px] leading-[1.1] sm:text-[22px] ${locked ? 'text-fg/60' : ''}`}>{exercise.name}</h3>
           <span className="mt-1 line-clamp-2 text-[13px] leading-snug text-muted">
-            {t.catalog.muscles[exercise.primaryMuscle]}, {t.catalog.equipment[exercise.equipment]}
+            {t.catalog.muscles[exercise.primaryMuscle]}, {equipmentLabel(exercise, t.catalog)}
           </span>
           <span className="mt-auto pt-3">
             <DifficultyMeter difficulty={exercise.difficulty} />
@@ -260,7 +269,7 @@ function EmptyState({ hasSearch, onReset }: { hasSearch: boolean; onReset: () =>
     >
       <h2 className="headline text-[31px]">{t.exercises.noneFound}</h2>
       <p className="mt-1 max-w-xs text-[15px] text-muted">
-        {hasSearch ? t.exercises.tryOtherSearch : t.exercises.noneForMuscle}
+        {hasSearch ? t.exercises.tryOtherSearch : t.exercises.noneForFilters}
       </p>
       <m.button
         type="button"

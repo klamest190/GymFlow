@@ -14,6 +14,8 @@ const DEFINED: Record<string, number> = {
   'builtin-full-body': 5,
   'builtin-advanced': 5,
   'builtin-bodyweight': 4,
+  'builtin-bench-upper': 6,
+  'builtin-bench-full-body': 6,
 }
 
 it('gives every exercise of the catalog a place in a template', () => {

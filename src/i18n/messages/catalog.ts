@@ -1,5 +1,6 @@
 import type { BodyRegion } from '../../data/muscleGroups'
 import type { Difficulty, Equipment, ExerciseCategory, MuscleGroup } from '../../types/models'
+import type { GearFilter } from '../../lib/gear'
 import { define } from '../define'
 
 /** Names of the catalog's building blocks; the exercises' own texts live in `data/exercises*.ts`. */
@@ -33,6 +34,12 @@ export const catalog = define(
       band: 'Band',
       other: 'Sonstiges',
     } satisfies Record<Equipment, string> as Record<Equipment, string>,
+    /** The bench setting, from the back rest's angle (0 = flat). */
+    bench: (angle: number) => (angle === 0 ? 'Flachbank' : `Schrägbank ${angle}°`),
+    gear: { all: 'Alle Geräte', bench: 'Hantelbank', dumbbells: 'Nur Kurzhanteln', bodyweight: 'Ohne Hanteln' } satisfies Record<
+      GearFilter,
+      string
+    > as Record<GearFilter, string>,
     categories: { strength: 'Kraft', core: 'Core', cardio: 'Cardio', mobility: 'Mobility' } satisfies Record<ExerciseCategory, string> as Record<
       ExerciseCategory,
       string
@@ -69,6 +76,8 @@ export const catalog = define(
       band: 'Band',
       other: 'Other',
     },
+    bench: (angle: number) => (angle === 0 ? 'Flat bench' : `Incline bench ${angle}°`),
+    gear: { all: 'All equipment', bench: 'Bench', dumbbells: 'Dumbbells only', bodyweight: 'No dumbbells' },
     categories: { strength: 'Strength', core: 'Core', cardio: 'Cardio', mobility: 'Mobility' },
     difficulty: { beginner: 'Beginner', intermediate: 'Intermediate', advanced: 'Advanced' },
     breathingRule: 'The basic rule: breathe out on the effort, breathe in as you release. Don’t hold your breath.',

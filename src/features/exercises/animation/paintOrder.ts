@@ -1,5 +1,5 @@
 import type { Projector } from './camera'
-import { add, dot, scale, sub, type Vec3 } from './rig'
+import { dot, sub, type Vec3 } from './rig'
 import type { Scene, Shape } from './scene'
 
 /** Depth of a point for the painting order: larger = nearer the camera. */
@@ -40,7 +40,7 @@ export function paintDepth(shape: Shape, rank: Rank): number {
     case 'disc':
       return rank(shape.center)
     case 'box':
-      return rank(scale(add(shape.min, shape.max), 0.5))
+      return rank(shape.center)
   }
 }
 

@@ -30,6 +30,7 @@ export function ExerciseDetailSheet({ exercise, onClose, sessions, historyDays, 
   const meta = [
     t.catalog.muscles[shown.primaryMuscle],
     t.catalog.equipment[shown.equipment],
+    ...(shown.bench === undefined ? [] : [t.catalog.bench(shown.bench)]),
     t.catalog.categories[shown.category],
     t.catalog.difficulty[shown.difficulty],
   ]

@@ -309,4 +309,127 @@ export const EXERCISE_TEXTS_EN: Record<ExerciseId, ExerciseText> = {
     formCues: ['Turn and press in one movement', 'Core tight, no arched back', 'Don’t lock out fully at the top'],
     breathing: 'Breathe out as you press up, breathe in as you lower.',
   },
+  'incline-dumbbell-press': {
+    name: 'Incline Dumbbell Press',
+    aliases: ['incline bench press'],
+    description: 'Dumbbell press on the incline bench: puts the upper chest and the front of the shoulders first.',
+    instructions:
+      'Set the back rest to about 30°. Sit with your back against it, feet planted, shoulder blades pulled together and down. ' +
+      'Hold the dumbbells with an overhand grip above your shoulders. ' +
+      'Lower them under control to the sides of your upper chest, elbows about 45–60° away from your body. ' +
+      'Press straight up powerfully until your arms are almost straight.',
+    formCues: ['Back rest no steeper than 45°', 'Shoulder blades stay on the back rest', 'Dumbbells over the shoulders, not over the face'],
+    breathing: 'Breathe in as you lower the dumbbells, breathe out as you press them up.',
+  },
+  'incline-dumbbell-fly': {
+    name: 'Incline Dumbbell Flyes',
+    aliases: ['incline flyes', 'incline butterflies'],
+    description: 'Flyes on the incline bench: stretch and isolate the upper chest.',
+    instructions:
+      'Set the back rest to about 30° and lean your whole back against it. ' +
+      'Hold the dumbbells above your chest with slightly bent arms, palms facing each other. ' +
+      'Open them in a wide arc until your upper arms are about level with the back rest and you feel a clear stretch in your chest, keeping the elbow angle the same. ' +
+      'Bring them back along the same arc with deliberate chest tension.',
+    formCues: ['Keep the elbow angle', 'Don’t let the upper arms sink below the back rest', 'Lighter than for presses'],
+    breathing: 'Breathe in as you open your arms, breathe out as you bring them together.',
+  },
+  'dumbbell-pullover': {
+    name: 'Dumbbell Pullover',
+    aliases: ['pullovers'],
+    description: 'One dumbbell in both hands, taken in an arc behind the head: stretches the chest and the lats.',
+    instructions:
+      'Lie on your back on the flat bench, feet planted. ' +
+      'Hold one dumbbell upright: both palms under the top plate, thumbs around the handle. ' +
+      'Start with slightly bent arms above your chest. ' +
+      'Lower the dumbbell slowly in an arc behind your head until your upper arms are about in line with your torso. ' +
+      'Bring it back over your chest along the same arc.',
+    formCues: ['Elbows stay slightly bent', 'Ribs down, no arched back', 'Only as far as your shoulders allow'],
+    breathing: 'Breathe in as you lower it behind your head, breathe out as you bring it back.',
+  },
+  'lying-triceps-extension': {
+    name: 'Lying Triceps Extension',
+    aliases: ['skull crushers', 'lying french press'],
+    description: 'Triceps extension lying on the flat bench: only the forearms move.',
+    instructions:
+      'Lie on your back on the flat bench and hold the dumbbells in a neutral grip (palms facing each other) with straight arms above your shoulders. ' +
+      'Tilt your upper arms slightly toward your head and keep them there. ' +
+      'Bend only at the elbows and slowly lower the dumbbells beside your head. ' +
+      'Straighten your arms with your triceps, without moving the upper arms.',
+    formCues: ['Upper arms stay still', 'Elbows point to the ceiling, not out', 'Dumbbells beside the head, not onto the forehead'],
+    breathing: 'Breathe in as you lower, breathe out as you straighten your arms.',
+  },
+  'seated-shoulder-press': {
+    name: 'Seated Shoulder Press',
+    aliases: ['seated dumbbell press', 'seated overhead press'],
+    description: 'Overhead press with a back rest: stable, with a clear focus on the shoulders.',
+    instructions:
+      'Set the back rest almost upright (about 80°). Sit tall with your back against it, feet planted. ' +
+      'Hold the dumbbells with an overhand grip at shoulder height, forearms vertical. ' +
+      'Press straight up until your arms are almost straight, bringing the dumbbells slightly together at the top. ' +
+      'Lower them under control back to shoulder height.',
+    formCues: ['Back stays against the back rest', 'Forearms vertical under the dumbbells', 'Don’t lock out fully at the top'],
+    breathing: 'Breathe out as you press up, breathe in as you lower.',
+  },
+  'chest-supported-row': {
+    name: 'Chest-Supported Row',
+    aliases: ['incline row', 'incline dumbbell row', 'prone row'],
+    description: 'Rowing face down on the incline bench: the back works without loading the lower back.',
+    instructions:
+      'Set the back rest to 30–45° and lie with your chest on it, chin just over the top end, feet planted on the floor. ' +
+      'The dumbbells hang straight down under your shoulders in a neutral grip. ' +
+      'Pull both elbows back and up close to your body until the dumbbells are beside your ribs, squeezing your shoulder blades together. ' +
+      'Lower slowly until your arms are straight.',
+    formCues: ['Chest stays on the back rest', 'Pull with the elbows, not the hands', 'Shoulders away from the ears'],
+    breathing: 'Breathe out as you pull up, breathe in as you lower.',
+  },
+  'incline-curls': {
+    name: 'Incline Dumbbell Curls',
+    aliases: ['incline curls', 'incline bicep curls'],
+    description: 'Biceps curls leaning back on the incline bench: the hanging arms stretch the biceps right from the start.',
+    instructions:
+      'Set the back rest to 45–60° and lean your whole back against it. ' +
+      'Your arms hang straight down with the dumbbells, palms facing your body. ' +
+      'Keep your upper arms vertical while you curl the dumbbells up by bending your elbows, turning your wrists out on the way. ' +
+      'Hold briefly at the top and lower all the way down slowly.',
+    formCues: ['Upper arms stay vertical', 'Shoulders stay on the back rest', 'Straighten fully at the bottom'],
+    breathing: 'Breathe out as you curl the dumbbells up, breathe in as you lower them.',
+  },
+  'concentration-curls': {
+    name: 'Concentration Curls',
+    aliases: ['seated one arm curls'],
+    description: 'One-arm curls seated, the elbow braced on the thigh: no swinging possible.',
+    instructions:
+      'Sit on the end of the bench, legs wide, feet planted. ' +
+      'Lean forward with a straight back and rest the back of your upper arm against the inside of your thigh, the dumbbell hanging in an underhand grip. ' +
+      'Your free hand rests on the other knee. ' +
+      'Curl only the forearm up to your shoulder, squeeze the biceps hard at the top and lower slowly until the arm is straight. ' +
+      'Do all reps on one side, then switch.',
+    formCues: ['Elbow stays on the thigh', 'Upper body doesn’t move', 'Squeeze for a second at the top'],
+    breathing: 'Breathe out as you curl up, breathe in as you lower.',
+  },
+  'hip-thrust': {
+    name: 'Hip Thrust',
+    aliases: ['bench glute bridge'],
+    description: 'Hip extension with the upper back on the bench: one of the most effective exercises for the glutes.',
+    instructions:
+      'Sit with your back to the bench set crosswise and rest your upper back on its edge, just below the shoulder blades. ' +
+      'Feet flat on the floor, hip-width apart, one dumbbell across your hips, held with both hands. ' +
+      'Drive your hips up through your heels until shoulders, hips and knees form a line, the knees at about a right angle at the top. ' +
+      'Squeeze your glutes hard at the top, then lower your hips under control.',
+    formCues: ['Chin slightly tucked, eyes forward', 'No arched back at the top: squeeze the glutes', 'Knees in line with the toes'],
+    breathing: 'Breathe out as you drive your hips up, breathe in as you lower.',
+  },
+  'step-ups': {
+    name: 'Step-Ups',
+    aliases: ['bench step ups'],
+    description: 'Stepping up onto the bench on one leg: strengthens legs and glutes and trains balance.',
+    instructions:
+      'Stand in front of the bench set crosswise, the dumbbells hanging at your sides. ' +
+      'Place one foot fully on the bench. ' +
+      'Drive up through the heel of that leg until you stand tall on the bench, and bring the back foot up beside it. ' +
+      'Step down under control with the same foot. ' +
+      'Do all reps with one leg, then switch.',
+    formCues: ['Drive from the front leg, don’t jump', 'Knee over the foot, not caving in', 'Only on a stable bench that can’t tip'],
+    breathing: 'Breathe out as you step up, breathe in as you step down.',
+  },
 }

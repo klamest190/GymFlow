@@ -99,6 +99,8 @@ export const tracker = define(
       'builtin-full-body': 'Ganzkörper',
       'builtin-advanced': 'Profi: Ganzkörper',
       'builtin-bodyweight': 'Ohne Hanteln: Drücken & Core',
+      'builtin-bench-upper': 'Hantelbank: Oberkörper',
+      'builtin-bench-full-body': 'Hantelbank: Ganzkörper',
     },
 
     // Week strip
@@ -231,6 +233,8 @@ export const tracker = define(
       'builtin-full-body': 'Full body',
       'builtin-advanced': 'Advanced: full body',
       'builtin-bodyweight': 'No dumbbells: push & core',
+      'builtin-bench-upper': 'Bench: upper body',
+      'builtin-bench-full-body': 'Bench: full body',
     },
 
     pickWeek: 'Pick a week',

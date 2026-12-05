@@ -71,7 +71,10 @@ export function ExerciseEntryCard({ entry, exercise, previous, fallback, onChang
   const draftReps = draft?.reps ?? 0
   const lowersFirst = exercise?.lowersFirst ?? false
   const wavePlan = useMemo<WavePlan>(() => ({ tempo, reps: draftReps, lowersFirst }), [tempo, draftReps, lowersFirst])
-  const waveExercise = useMemo(() => (exercise ? { id: exercise.id, name: exercise.name } : undefined), [exercise])
+  const waveExercise = useMemo(
+    () => (exercise ? { id: exercise.id, name: exercise.name, phaseCues: exercise.phaseCues } : undefined),
+    [exercise],
+  )
 
   const nextNumber = entry.sets.length + 1
 

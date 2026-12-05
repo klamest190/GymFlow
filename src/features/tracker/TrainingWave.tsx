@@ -127,6 +127,8 @@ function FigureFrame({
 export interface WaveExercise {
   id: string
   name: string
+  /** The technique cue for each phase, shown under "Heben"/"Senken" while it runs. */
+  phaseCues?: { lift: string; lower: string }
 }
 
 /**
@@ -265,6 +267,9 @@ export function WaveRun({
   // Breathing follows the effort: out while lifting, in while lowering.
   const breathing =
     moment.phase === 'lift' ? t.tracker.breatheOut : moment.phase === 'lower' ? t.tracker.breatheIn : counting ? t.tracker.breatheCalmly : ' '
+  // The cue of the running phase; during the countdown already the one the set starts with.
+  const cuePhase = moment.phase === 'lift' || moment.phase === 'lower' ? moment.phase : counting ? (plan.lowersFirst ? 'lower' : 'lift') : null
+  const cue = cuePhase ? exercise?.phaseCues?.[cuePhase] : undefined
 
   return (
     // Exactly one screen high: the figure gives way, so the buttons below never need scrolling.
@@ -303,6 +308,13 @@ export function WaveRun({
           <p className="mt-1.5 text-[17px] font-medium text-muted">{breathing}</p>
         </div>
       </div>
+
+      {exercise?.phaseCues && (
+        // Two lines reserved, so the wave below doesn't jump between phases.
+        <p aria-live="polite" className="mt-3 line-clamp-2 min-h-[2lh] px-5 text-[17px] leading-snug font-semibold text-balance text-fg/90">
+          {cue}
+        </p>
+      )}
 
       <div className="mt-4">
         <WaveTrack plan={plan} seconds={seconds} anchorSeconds={anchorSeconds} size={short ? 'md' : 'lg'} />

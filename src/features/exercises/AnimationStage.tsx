@@ -1,10 +1,10 @@
-import { animate, useReducedMotion, type AnimationPlaybackControls } from 'framer-motion'
+import { AnimatePresence, animate, m, useReducedMotion, type AnimationPlaybackControls } from 'framer-motion'
 import { Pause, Play, Rotate3d } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { useT } from '../../i18n'
 import type { Exercise } from '../../types/models'
 import { ExerciseAnimation } from './animation/ExerciseAnimation'
-import { EXERCISE_ANIMATIONS, hasSecondaryHighlight, type ExerciseAnimationSpec } from './animation/poses'
+import { EXERCISE_ANIMATIONS, hasSecondaryHighlight, towardIsLift, type ExerciseAnimationSpec } from './animation/poses'
 
 /** Shortest signed turn from one angle to another, in degrees (-180…180). */
 const turn = (from: number, to: number) => ((((to - from) % 360) + 540) % 360) - 180
@@ -13,7 +13,8 @@ const turn = (from: number, to: number) => ((((to - from) % 360) + 540) % 360) -
 const DRAG_DEGREES = 0.6
 
 /**
- * Looping demo of one repetition with a legend for the highlighted muscles and pause. The
+ * Looping demo of one repetition with a legend for the highlighted muscles and pause. Below the
+ * figure, the cue of the phase it is in follows along (lifting or lowering). The
  * figure turns by dragging sideways (or arrow keys); the presets glide to fixed angles. Used by
  * the catalog's detail sheet and the expanded rows of the exercise picker.
  */
@@ -22,6 +23,7 @@ export function AnimationStage({ exercise, className = '' }: { exercise: Exercis
   const [paused, setPaused] = useState(false)
   const [yaw, setYaw] = useState(spec?.camera.yaw ?? 0)
   const [turned, setTurned] = useState(false)
+  const [phase, setPhase] = useState<'lift' | 'lower' | null>(null)
   const drag = useRef<{ x: number; yaw: number } | null>(null)
   const glide = useRef<AnimationPlaybackControls | null>(null)
   const reduceMotion = useReducedMotion()
@@ -88,7 +90,13 @@ export function AnimationStage({ exercise, className = '' }: { exercise: Exercis
           if (event.key === 'ArrowRight') rotateBy(-15)
         }}
       >
-        <ExerciseAnimation exerciseId={exercise.id} playing={!paused} camera={{ yaw, pitch: spec.camera.pitch }} label={t.exercises.animation(exercise.name)} />
+        <ExerciseAnimation
+          exerciseId={exercise.id}
+          playing={!paused}
+          camera={{ yaw, pitch: spec.camera.pitch }}
+          label={t.exercises.animation(exercise.name)}
+          onDirection={(direction) => setPhase((direction === 'toward') === towardIsLift(spec, Boolean(exercise.lowersFirst)) ? 'lift' : 'lower')}
+        />
         <span
           aria-hidden
           className={`pointer-events-none absolute inset-x-0 bottom-1 flex justify-center transition-opacity duration-500 ${turned ? 'opacity-0' : 'opacity-100'}`}
@@ -98,6 +106,17 @@ export function AnimationStage({ exercise, className = '' }: { exercise: Exercis
             {t.exercises.dragToRotate}
           </span>
         </span>
+      </div>
+      {/* Read aloud it would chatter every second; the detail lists the same cues. */}
+      <div aria-hidden className="relative flex min-h-10 items-start justify-center px-4 pt-1 text-center text-[13px] leading-snug">
+        <AnimatePresence mode="wait" initial={false}>
+          {phase && (
+            <m.p key={phase} initial={{ opacity: 0, y: 4 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -4 }} transition={{ duration: 0.18 }}>
+              <span className="font-semibold">{phase === 'lift' ? t.tracker.phaseLift : t.tracker.phaseLower}</span>
+              <span className="text-muted"> · {exercise.phaseCues[phase]}</span>
+            </m.p>
+          )}
+        </AnimatePresence>
       </div>
       <div className="relative flex items-center justify-between gap-3 px-4 pb-3.5">
         <div className="flex flex-wrap gap-x-3 gap-y-1 text-[12px] font-medium text-muted">

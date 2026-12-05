@@ -131,8 +131,11 @@ test('a set with the wave runs in the set mode, followed by the rest and the nex
   await curls.getByRole('button', { name: 'Welle starten' }).click()
   const setMode = page.getByRole('dialog', { name: 'Satz-Modus: Bizeps Curls' })
   await expect(setMode.getByRole('timer', { name: 'Start in Sekunden' })).toBeVisible()
+  // The technique cue of the phase the set starts with, then the one of each running phase.
+  await expect(setMode.getByText('Ellbogen bleiben am Körper')).toBeVisible()
   await setMode.getByRole('button', { name: 'Jetzt starten' }).click()
   await expect(setMode.getByRole('timer', { name: 'Wiederholung 1 von 1' })).toBeVisible()
+  await expect(setMode.getByText('Langsam ablassen, bis die Arme fast gestreckt sind')).toBeVisible({ timeout: 6_000 })
 
   // After the last repetition the set is logged and the same screen shows the rest.
   await expect(setMode.getByText('Satz 1 abgehakt')).toBeVisible({ timeout: 15_000 })

@@ -100,6 +100,18 @@ export function ExerciseDetailSheet({ exercise, onClose, sessions, historyDays, 
           </ul>
         </Section>
 
+        {/* The same cues run along in the set mode and under the animation, phase by phase. */}
+        <Section title={t.exercises.phases}>
+          <dl className="space-y-2 text-[15px]">
+            {(shown.lowersFirst ? (['lower', 'lift'] as const) : (['lift', 'lower'] as const)).map((phase) => (
+              <div key={phase} className="flex gap-3">
+                <dt className="w-16 shrink-0 font-semibold">{phase === 'lift' ? t.tracker.phaseLift : t.tracker.phaseLower}</dt>
+                <dd className="text-fg/85">{shown.phaseCues[phase]}</dd>
+              </div>
+            ))}
+          </dl>
+        </Section>
+
         <Section title={t.exercises.breathing}>
           <p className="text-[15px] font-medium leading-relaxed">{shown.breathing}</p>
           <p className="mt-2 text-[15px] leading-relaxed text-fg/80">{t.catalog.breathingRule}</p>

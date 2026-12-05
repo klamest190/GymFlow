@@ -53,7 +53,7 @@ export interface Scene {
   axis: { origin: Vec3; direction: Vec3 }
 }
 
-const RADIUS = { neck: 3.8, upperArm: 4.6, forearm: 3.9, hand: 4.1, thigh: 6.2, shin: 4.8, foot: 3.2, deltoid: 6.6 }
+export const RADIUS = { neck: 3.8, upperArm: 4.6, forearm: 3.9, hand: 4.1, thigh: 6.2, shin: 4.8, foot: 3.2, deltoid: 6.6 }
 
 /**
  * Torso cross-sections from the pelvis up: [height along the spine, half width, half depth,

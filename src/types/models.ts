@@ -54,6 +54,11 @@ export interface Exercise {
   formCues: string[]
   /** When to breathe in and out during a repetition. */
   breathing: string
+  /**
+   * One short technique cue per phase of a repetition, shown while it runs (set mode, animation):
+   * `lift` for the effort (pressing, pulling, standing up), `lower` for the controlled way back.
+   */
+  phaseCues: { lift: string; lower: string }
   primaryMuscle: MuscleGroup
   secondaryMuscles: MuscleGroup[]
   category: ExerciseCategory

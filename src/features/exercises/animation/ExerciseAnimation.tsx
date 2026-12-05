@@ -1,5 +1,5 @@
 import { animate, useReducedMotion } from 'framer-motion'
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import type { Camera } from './camera'
 import { ExerciseFigure } from './ExerciseFigure'
 import { EXERCISE_ANIMATIONS, skeletonAt, type ExerciseAnimationSpec } from './poses'
@@ -21,6 +21,7 @@ export function ExerciseAnimation({
   camera,
   label,
   progress: driven,
+  onDirection,
 }: {
   exerciseId: string
   playing?: boolean
@@ -31,11 +32,20 @@ export function ExerciseAnimation({
   /** A camera the viewer turns: framed for every angle. Default: the exercise's fixed angle. */
   camera?: Camera
   label: string
+  /**
+   * Called when the own loop starts moving the other way: `toward` the turning point or `back` to
+   * the start (the pauses at the turning points keep the last direction).
+   */
+  onDirection?: (direction: 'toward' | 'back') => void
 }) {
   const spec = EXERCISE_ANIMATIONS[exerciseId] as ExerciseAnimationSpec | undefined
   const reduceMotion = useReducedMotion()
   const running = Boolean(spec) && playing && !reduceMotion && driven === undefined
   const [progress, setProgress] = useState(spec?.still ?? 0)
+  const report = useRef(onDirection)
+  useEffect(() => {
+    report.current = onDirection
+  })
 
   useEffect(() => {
     if (!spec || !running) return
@@ -46,12 +56,22 @@ export function ExerciseAnimation({
     const first = fromTurningPoint ? back : forward
     const keyframes = fromTurningPoint ? [1, 1, 0, 0, 1] : [0, 0, 1, 1, 0]
     const times = [0, HOLD_SECONDS, HOLD_SECONDS + first, 2 * HOLD_SECONDS + first, total].map((time) => time / total)
+    let previous = keyframes[0]
+    let direction: 'toward' | 'back' | null = null
     const controls = animate(keyframes[0], keyframes, {
       duration: total,
       times,
       ease: ['linear', 'easeInOut', 'linear', 'easeInOut'],
       repeat: Infinity,
-      onUpdate: setProgress,
+      onUpdate: (value) => {
+        setProgress(value)
+        const moving = value > previous + 1e-4 ? 'toward' : value < previous - 1e-4 ? 'back' : direction
+        previous = value
+        if (moving && moving !== direction) {
+          direction = moving
+          report.current?.(moving)
+        }
+      },
     })
     return () => controls.stop()
   }, [spec, running])

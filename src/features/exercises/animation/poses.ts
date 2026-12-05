@@ -107,10 +107,31 @@ type Poles = readonly [Vec3, Vec3] | ((t: number) => readonly [Vec3, Vec3])
 export function skeletonAt(spec: ExerciseAnimationSpec, t: number): Skeleton {
   let pose = interpolatePose(spec.from, spec.to, partProgress(spec, t))
   if (spec.stance) pose = withFeet(spec.setup, pose, spec.stance.at(solvePose(spec.setup, pose), t), spec.stance.knees)
-  if (!spec.grip) return solvePose(spec.setup, pose)
+  if (!spec.grip) return onFloor(solvePose(spec.setup, pose))
   const targets = spec.grip.at(solvePose(spec.setup, pose), t)
   const { elbows } = spec.grip
-  return solvePose(spec.setup, withHands(spec.setup, pose, targets, typeof elbows === 'function' ? elbows(t) : elbows))
+  return onFloor(solvePose(spec.setup, withHands(spec.setup, pose, targets, typeof elbows === 'function' ? elbows(t) : elbows)))
+}
+
+/** How high the toes sit at least: the toe of the shoe touches the floor instead of sinking into it. */
+const TOE_ON_FLOOR = 2.3
+
+/**
+ * A foot pointing down into the floor (a rear foot in a deep lunge) turns up around its ankle until
+ * the toe rests on the floor, like a real foot bending at the ball.
+ */
+function onFloor(s: Skeleton): Skeleton {
+  const toes = s.toes.map((toe, side) => {
+    const ankle = s.ankles[side]
+    if (toe[1] >= TOE_ON_FLOOR || ankle[1] <= TOE_ON_FLOOR) return toe
+    const along = sub(toe, ankle)
+    const reachDown = ankle[1] - TOE_ON_FLOOR
+    const flat = Math.hypot(along[0], along[2])
+    const across = Math.sqrt(Math.max(0, LENGTH.foot ** 2 - reachDown ** 2))
+    const factor = flat > 1e-6 ? across / flat : 0
+    return [ankle[0] + along[0] * factor, TOE_ON_FLOOR, ankle[2] + along[2] * factor] as Vec3
+  }) as [Vec3, Vec3]
+  return { ...s, toes }
 }
 
 /** A point in the torso frame of `s` (sideways, up the spine, out of the chest), on both sides. */
@@ -135,7 +156,7 @@ const BENCH_VIEW: Camera = { yaw: -152, pitch: 34 }
 /** Upright, arms hanging; the +x ankle (root) stands on the floor, the pelvis centered on x = 0. */
 const LEG_SPREAD = 3
 const standing: Pose = {
-  root: [8 + Math.sin((LEG_SPREAD * Math.PI) / 180) * 71, 4, 0],
+  root: [HIP_HALF_WIDTH + Math.sin((LEG_SPREAD * Math.PI) / 180) * 71, 4, 0],
   torso: UP,
   head: UP,
   arms: both(limb([0, 8], [4, 7])),
@@ -368,6 +389,12 @@ export function waveProgress(spec: ExerciseAnimationSpec, lowersFirst: boolean, 
   return spec.waveStart === 'to' ? 1 - away : away
 }
 
+/**
+ * Whether the way from `from` to `to` is the lifting phase of the training wave (the effort), given
+ * the exercise's `lowersFirst`; otherwise it is the lowering. Same mapping as `waveProgress`.
+ */
+export const towardIsLift = (spec: ExerciseAnimationSpec, lowersFirst: boolean) => lowersFirst === (spec.waveStart === 'to')
+
 /** Whether the exercise also lights up supporting muscles (for the legend). */
 export const hasSecondaryHighlight = (exerciseId: string) => Boolean(EXERCISE_ANIMATIONS[exerciseId]?.highlight.secondary?.length)
 
@@ -451,7 +478,8 @@ export const EXERCISE_ANIMATIONS: Record<string, ExerciseAnimationSpec> = {
   },
   'front-raises': {
     setup: STANDING,
-    from: { ...standing, arms: both(limb([8, 6], [10, 4])) },
+    // The dumbbells start just in front of the thighs, not against them.
+    from: { ...standing, arms: both(limb([14, 6], [17, 4])) },
     to: { ...standing, arms: both(limb([88, 8], [92, 6])) },
     tempo: [1, 1.6],
     highlight: { primary: ['shoulders'], secondary: ['chest'] },
@@ -600,14 +628,16 @@ export const EXERCISE_ANIMATIONS: Record<string, ExerciseAnimationSpec> = {
     },
     grip: {
       at: (s, t) => {
-        const propped = add(lerp3(s.knees[0], s.hips[0], 0.25), [0, 9.5, 1])
+        const propped = add(lerp3(s.knees[0], s.hips[0], 0.25), [0, 11, 1.5])
         return [propped, rowHands(s, t)[1]]
       },
       elbows: [[1, 0, -0.6], behindTorso(120)],
     },
     tempo: [1, 1.6],
     highlight: { primary: ['back'], secondary: ['upperArms', 'shoulders'] },
-    equipment: 'dumbbells',
+    // Only the rowing hand holds a dumbbell; the other one is propped on the thigh.
+    equipment: 'dumbbell',
+    heldBy: 1,
     ground: 'floor',
     still: 1,
     camera: { yaw: -112, pitch: 20 },
@@ -644,9 +674,10 @@ export const EXERCISE_ANIMATIONS: Record<string, ExerciseAnimationSpec> = {
   'overhead-triceps-extension': {
     setup: STANDING,
     // Upper arms stay upright beside the head, elbows pointing forward; only the forearms move,
-    // from straight overhead down behind the head, in the neutral grip.
-    from: { ...standing, arms: both(limb([165, -3], [178, -4])), forearmRoll: 0 },
-    to: { ...standing, arms: both(limb([162, -3], [-50, -2])), forearmRoll: 0 },
+    // from straight overhead down behind the head. The wrists turn a little out of the neutral
+    // grip, so the dumbbells pass behind the head beside each other instead of into the upper arms.
+    from: { ...standing, arms: both(limb([165, 3], [178, 4])), forearmRoll: 45 },
+    to: { ...standing, arms: both(limb([162, 3], [-50, 4])), forearmRoll: 45 },
     tempo: [1.6, 1],
     highlight: { primary: ['upperArms'] },
     equipment: 'dumbbells',
@@ -802,6 +833,8 @@ export const EXERCISE_ANIMATIONS: Record<string, ExerciseAnimationSpec> = {
     tempo: [1.4, 1.8],
     highlight: { primary: ['thighs', 'shoulders'], secondary: ['upperArms'] },
     equipment: 'dumbbells',
+    // Neutral grip, the dumbbells lengthwise on the shoulders: no head swings past the face.
+    handle: FORWARD,
     ground: 'floor',
     still: 1,
     waveStart: 'to',
@@ -811,8 +844,8 @@ export const EXERCISE_ANIMATIONS: Record<string, ExerciseAnimationSpec> = {
     // High plank on two dumbbells, feet wide; the -x arm rows to the ribs while the hips stay square
     // and the +x arm holds the body up.
     setup: STANDING,
-    from: { ...plank(21, 8), forearmRoll: 0 },
-    to: { ...plank(21, 8), twist: 8, forearmRoll: 0 },
+    from: plank(21, 8),
+    to: { ...plank(21, 8), twist: 8 },
     grip: {
       at: (s, t) => {
         const pulled = inTorso(s, s.shoulderCenter, [17, -32, 0])[1]
@@ -826,6 +859,9 @@ export const EXERCISE_ANIMATIONS: Record<string, ExerciseAnimationSpec> = {
     tempo: [1, 1.6],
     highlight: { primary: ['back'], secondary: ['abs', 'upperArms', 'shoulders'] },
     equipment: 'dumbbells',
+    // The handles lie level along the body (neutral grip), so both heads of the supporting dumbbell
+    // stand on the floor; in the torso frame of a plank rising 21°.
+    handle: [0, Math.cos((21 * Math.PI) / 180), Math.sin((21 * Math.PI) / 180)],
     ground: 'floor',
     still: 1,
     camera: { yaw: -128, pitch: 22 },
@@ -972,9 +1008,10 @@ export const EXERCISE_ANIMATIONS: Record<string, ExerciseAnimationSpec> = {
     to: concentration,
     grip: {
       at: (s, t) => {
-        const hanging = normalize([0.12, -1, 0.05])
+        const hanging = normalize([0.22, -1, 0.05])
+        // The curl stops short of the shoulder, so the dumbbell doesn't press into the upper arm.
         const curled = normalize(add(scale(normalize(sub(s.shoulders[1], CONCENTRATION_ELBOW)), 0.6), [0, 0.6, 0.15]))
-        return [add(lerp3(s.hips[0], s.knees[0], 0.78), [0, 8, 0]), add(CONCENTRATION_ELBOW, scale(slerp(hanging, curled, t), LENGTH.forearm))]
+        return [add(lerp3(s.hips[0], s.knees[0], 0.78), [0, 8, 0]), add(CONCENTRATION_ELBOW, scale(slerp(hanging, curled, t * 0.72), LENGTH.forearm))]
       },
       elbows: [[1, 0.4, 0.2], CONCENTRATION_POLE],
     },

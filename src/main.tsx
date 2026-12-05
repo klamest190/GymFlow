@@ -5,9 +5,11 @@ import './index.css'
 import App from './App.tsx'
 import { AuthProvider } from './auth/AuthProvider'
 import { ToastProvider } from './components/ui/ToastProvider'
+import { initNative } from './lib/native'
 import { initPwa } from './lib/pwa'
 
 initPwa()
+initNative()
 
 // The animation engine is its own chunk: the app renders immediately with the small `m`
 // components, and animations switch on once the features have arrived (a few ms later).

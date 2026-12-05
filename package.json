@@ -11,9 +11,19 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "test:e2e": "playwright test",
+    "cap:sync": "npm run build && npx cap sync",
+    "cap:ios": "npm run cap:sync && npx cap open ios",
+    "cap:android": "npm run cap:sync && npx cap open android",
+    "cap:assets": "npx capacitor-assets generate --ios --android --iconBackgroundColor \"#0c1120\" --iconBackgroundColorDark \"#0c1120\" --splashBackgroundColor \"#0c1120\" --splashBackgroundColorDark \"#0c1120\"",
     "test:rules": "firebase emulators:exec --only firestore --project demo-gymflow \"node --test tests/firestore.rules.test.mjs\""
   },
   "dependencies": {
+    "@capacitor/android": "^8.6.3",
+    "@capacitor/app": "^8.1.2",
+    "@capacitor/core": "^8.6.3",
+    "@capacitor/ios": "^8.6.3",
+    "@capacitor/splash-screen": "^8.0.2",
+    "@capacitor/status-bar": "^8.0.4",
     "@tailwindcss/vite": "^4.3.3",
     "firebase": "^13.0.0",
     "framer-motion": "^14.3.0",
@@ -24,6 +34,8 @@
     "tailwindcss": "^4.3.3"
   },
   "devDependencies": {
+    "@capacitor/assets": "^3.0.5",
+    "@capacitor/cli": "^8.6.3",
     "@firebase/rules-unit-testing": "^6.0.0",
     "@playwright/test": "^1.65.1",
     "@types/node": "^24.13.3",

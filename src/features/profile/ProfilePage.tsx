@@ -11,6 +11,7 @@ import { useToast } from '../../components/ui/toastContext'
 import { EXERCISE_COUNT } from '../../data/exercises'
 import { LOCALES, setLocale, useLocale, useT, type Locale } from '../../i18n'
 import { haptic, useTheme, type ThemePreference } from '../../hooks/useUi'
+import { isNativeApp } from '../../lib/native'
 import { useInstallState } from '../../lib/pwa'
 import { formatRestClock, MAX_REST_SECONDS, MIN_REST_SECONDS, REST_STEP_SECONDS } from '../../lib/restTimer'
 import { MAX_TEMPO_SECONDS, MIN_TEMPO_SECONDS } from '../../lib/tempoWave'
@@ -118,7 +119,8 @@ export function ProfilePage() {
               <ExportRow bodyWeights={bodyWeights} />
             )}
             <LanguageRow />
-            <InstallRow />
+            {/* The native app is installed by definition. */}
+            {!isNativeApp && <InstallRow />}
             <SettingRow title={t.profile.intro} description={t.profile.introText} inline>
               <button
                 type="button"

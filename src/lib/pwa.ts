@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from 'react'
+import { isNativeApp } from './native'
 
 /** Chromium's install prompt event (not in the TS DOM lib). */
 interface BeforeInstallPromptEvent extends Event {
@@ -12,6 +13,8 @@ const notify = () => listeners.forEach((listener) => listener())
 
 /** Call once at startup: captures the install prompt and registers the service worker (production only). */
 export function initPwa() {
+  // The native app is installed already, and WKWebView has no service workers.
+  if (isNativeApp) return
   window.addEventListener('beforeinstallprompt', (event) => {
     event.preventDefault()
     deferredPrompt = event as BeforeInstallPromptEvent
@@ -42,7 +45,7 @@ export type InstallState =
   | { kind: 'unavailable' }
 
 function readInstallState(): InstallState {
-  if (isStandalone()) return { kind: 'installed' }
+  if (isNativeApp || isStandalone()) return { kind: 'installed' }
   if (deferredPrompt) {
     const prompt = deferredPrompt
     return {

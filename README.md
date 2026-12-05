@@ -202,6 +202,21 @@ Beim Start lädt GymFlow rund 344 KB (gzip). Den Großteil machen Firestore (171
 
 GymFlow lässt sich als App installieren: über `public/manifest.webmanifest` mit Icons und einen Service Worker (`public/sw.js`, nur im Production-Build registriert), der die App-Hülle offline bereithält. Die Trainingsdaten selbst puffert Firestore offline. Die Installation setzt HTTPS voraus, deshalb läuft GymFlow auf Vercel.
 
+## Native App (iOS/Android, Capacitor)
+
+Derselbe Vite-Build läuft in einer nativen Hülle: `capacitor.config.ts`, Projekte in `ios/` und `android/`, Bundle-ID `com.karstenlamest.gymflow`. Die Unterschiede zur PWA stehen gesammelt in `src/lib/native.ts`: kein Service Worker und keine Zeile „App installieren“, Firestore mit Single-Tab-Cache und Long Polling (WKWebView), kein Analytics, kein Web-App-Check (reCAPTCHA läuft nicht unter `capacitor://localhost`), Android-Zurück-Taste.
+
+```bash
+npm run cap:ios       # Build + Sync, öffnet Xcode (nur auf einem Mac)
+npm run cap:android   # dasselbe für Android Studio
+npm run cap:sync      # nur Build + Sync, z. B. nach Code-Änderungen
+node scripts/generate-app-assets.mjs && npm run cap:assets   # Icons und Splash neu erzeugen
+```
+
+- **Icons und Splash** entstehen aus derselben Hantelscheibe wie `public/icon.svg`: `scripts/generate-app-assets.mjs` schreibt die Vorlagen nach `assets/`, `cap:assets` rendert daraus alle Größen (nur iOS und Android, die PWA-Icons bleiben unberührt). Das iOS-Icon hat keinen Alphakanal, sonst lehnt der App Store es ab.
+- **App Store:** `ios/App/App/Info.plist` setzt Deutsch und Englisch, nur Hochformat auf dem iPhone und `ITSAppUsesNonExemptEncryption = false` (keine Exportfrage beim Upload). `ios/App/App/PrivacyInfo.xcprivacy` deklariert, was erhoben wird: E-Mail, Name, Konto-ID, Trainingsdaten, Körpergewicht, alles mit dem Konto verknüpft, nur für die App-Funktion, kein Tracking. Die Angaben unter „App-Datenschutz“ in App Store Connect müssen dazu passen.
+- Gebaut wird mit den Firebase-Werten aus `.env.local`. Ohne sie startet auch die native App im Demo-Modus.
+
 ## Hosting
 
 GymFlow liegt auf **Vercel** unter **https://gym-flow-alpha-six.vercel.app**. Das Vercel-Projekt ist mit dem GitHub-Repo verbunden: Jeder Push auf `main` wird automatisch gebaut und veröffentlicht. Die Firebase-Config steht dort als Umgebungsvariablen (`VITE_FIREBASE_*`, wie in `.env.example`); fehlen sie, läuft online der Demo-Modus. Die Domain muss in der Firebase Console unter Authentication → Einstellungen → Autorisierte Domains stehen.

@@ -4,10 +4,12 @@ import {
   initializeFirestore,
   persistentLocalCache,
   persistentMultipleTabManager,
+  persistentSingleTabManager,
   type Firestore,
 } from 'firebase/firestore'
 import { getLocale, onLocaleChange } from '../i18n/locale'
 import { initAppCheck } from './appCheck'
+import { isNativeApp } from './native'
 
 const config = {
   apiKey: import.meta.env.VITE_FIREBASE_API_KEY,
@@ -32,8 +34,13 @@ export function getFirebase() {
     // Before the first Firestore request goes out; a no-op without a site key.
     initAppCheck(app)
     // Offline-first: gyms often have poor reception, writes sync once the connection is back.
+    // Native (WKWebView): one tab only, and long polling where WebChannel streams break; the same
+    // settings cvapp runs with on iOS.
     db = initializeFirestore(app, {
-      localCache: persistentLocalCache({ tabManager: persistentMultipleTabManager() }),
+      localCache: persistentLocalCache({
+        tabManager: isNativeApp ? persistentSingleTabManager({}) : persistentMultipleTabManager(),
+      }),
+      ...(isNativeApp && { experimentalAutoDetectLongPolling: true }),
     })
     // initializeAuth instead of getAuth: getAuth also bundles the popup/redirect sign-in code
     // (Google etc.), which GymFlow never uses with e-mail/password only.
@@ -44,7 +51,9 @@ export function getFirebase() {
     onLocaleChange(() => (firebaseAuth.languageCode = getLocale()))
     // Analytics is optional and unavailable in some browsers (e.g. with tracking protection);
     // loaded lazily so it never delays the first render.
-    if (config.measurementId) {
+    // Not in the native app: the App Store privacy labels would then have to declare usage data
+    // (ios/App/App/PrivacyInfo.xcprivacy).
+    if (config.measurementId && !isNativeApp) {
       const firebaseApp = app
       void import('firebase/analytics')
         .then(async ({ getAnalytics, isSupported }) => (await isSupported()) && getAnalytics(firebaseApp))

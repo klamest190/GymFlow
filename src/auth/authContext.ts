@@ -1,5 +1,5 @@
 import { createContext, useContext } from 'react'
-import type { AuthState, AuthUser, UserProfile } from '../types/models'
+import type { AuthState, AuthUser, SignUpInput, UserProfile } from '../types/models'
 
 export interface AuthContextValue {
   state: AuthState
@@ -7,6 +7,13 @@ export interface AuthContextValue {
   signIn(login: string, password: string): Promise<void>
   signOut(): Promise<void>
   sendPasswordReset(login: string): Promise<void>
+  /** Creates an account and signs in; a guest's data on this device moves into it. */
+  signUp(input: SignUpInput): Promise<void>
+  sendVerificationEmail(): Promise<void>
+  /** Re-reads the login after the verification link was clicked; resolves to whether it is verified. */
+  refreshVerification(): Promise<boolean>
+  /** Deletes the own account for good, after the password was entered again. */
+  deleteOwnAccount(userId: string, password: string): Promise<void>
   /** Try the app without an account: data stays on this device (see data/guest.ts). */
   startGuest(): void
   /** Ends the guest session and deletes its data from this device. */
@@ -29,7 +36,7 @@ export interface Session {
    * request, so a manipulated client gains nothing.
    */
   isAdmin: boolean
-  /** Guest session: a part of the catalog and no statistics, templates or export (see GuestGate). */
+  /** Guest session: data only on this device, the free plan's limits (see GuestGate). */
   isGuest: boolean
 }
 

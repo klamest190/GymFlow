@@ -229,6 +229,21 @@ export function UserDetailSheet({ user, onClose }: { user: UserProfile | null; o
           </Locked>
         </Section>
 
+        <Section title={a.premium} hint={a.premiumHint}>
+          <SegmentedControl<'free' | 'premium'>
+            label={a.premium}
+            value={shown.premium ? 'premium' : 'free'}
+            onChange={(plan) => {
+              const premium = plan === 'premium'
+              if (premium !== shown.premium) void update({ premium }, premium ? a.premiumGranted : a.premiumRevoked)
+            }}
+            options={[
+              { value: 'free', label: a.planFree },
+              { value: 'premium', label: a.planPremium },
+            ]}
+          />
+        </Section>
+
         <Section title={a.details}>
           <dl className="divide-y divide-line overflow-hidden rounded-2xl bg-sunken text-[14px]">
             <Row label={a.createdAt}>{formatDateTime(shown.createdAt)}</Row>

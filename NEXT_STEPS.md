@@ -1,6 +1,6 @@
 # GymFlow: Stand & nächste Schritte
 
-Stand: 05.12.2026. Neu: Clipping-Fehler der Figur sind behoben, und jede Übung hat Technik-Hinweise pro Bewegungsphase. Seit dem 04.12.: 10 Übungen für die Hantelbank (Katalog jetzt 36 Übungen), ein Filter nach Ausrüstung und zwei Hantelbank-Vorlagen. Seit dem 27.11.: Die App ist zweisprachig (Deutsch/Englisch) und hat zwei weitere Vorlagen, „Profi: Ganzkörper“ und „Ohne Hanteln“. Seit dem 22.11.: ein Gastmodus zum Ausprobieren ohne Konto (8 Übungen, Rest mit Schloss). Der Katalog hat jetzt 26 Übungen: am 22.11. kamen 8 schwerere dazu (4 mit zwei Kurzhanteln, 4 ohne Hanteln), und die Übersicht zeigt die Schwierigkeit als Skala. Am 20.11. kam Teilprojekt 3 (Katalog für Kurzhanteln) mit 7 Übungen und der Vorlage „Pull“. Die Animationen sind realistischer (Unterarm dreht beim Bizeps-Curl, Gelenke bewegen sich gestaffelt). GymFlow läuft auf **Vercel** unter https://gym-flow-alpha-six.vercel.app (automatischer Deploy bei jedem Push auf `main`) und auf dem Handy. Die Firestore-Rules sind aktuell: Ein Deploy am 20.11. meldete „already up to date“.
+Stand: 05.12.2026. **Neu: GymFlow ist eine öffentliche Freemium-App** (Entscheidung vom 05.12.): Selbst-Registrierung mit E-Mail/Passwort, weiche E-Mail-Bestätigung, Free/Premium mit RevenueCat-Paywall, Premium-Schalter für den Admin, „Konto löschen“ in der App, Datenschutzerklärung und Nutzungsbedingungen, Schrift lokal statt Google Fonts, native iOS-/Android-Hülle (Capacitor). Offen dafür: siehe „Offen: Freemium live schalten“. Ebenfalls 05.12.: Clipping-Fehler der Figur sind behoben, und jede Übung hat Technik-Hinweise pro Bewegungsphase. Seit dem 04.12.: 10 Übungen für die Hantelbank (Katalog jetzt 36 Übungen), ein Filter nach Ausrüstung und zwei Hantelbank-Vorlagen. Seit dem 27.11.: Die App ist zweisprachig (Deutsch/Englisch) und hat zwei weitere Vorlagen, „Profi: Ganzkörper“ und „Ohne Hanteln“. Seit dem 22.11.: ein Gastmodus zum Ausprobieren ohne Konto (8 Übungen, Rest mit Schloss). Der Katalog hat jetzt 26 Übungen: am 22.11. kamen 8 schwerere dazu (4 mit zwei Kurzhanteln, 4 ohne Hanteln), und die Übersicht zeigt die Schwierigkeit als Skala. Am 20.11. kam Teilprojekt 3 (Katalog für Kurzhanteln) mit 7 Übungen und der Vorlage „Pull“. Die Animationen sind realistischer (Unterarm dreht beim Bizeps-Curl, Gelenke bewegen sich gestaffelt). GymFlow läuft auf **Vercel** unter https://gym-flow-alpha-six.vercel.app (automatischer Deploy bei jedem Push auf `main`) und auf dem Handy. Die Firestore-Rules sind aktuell: Ein Deploy am 20.11. meldete „already up to date“.
 
 ## Ziel und Roadmap (festgelegt am 30.10.)
 
@@ -104,6 +104,21 @@ Aus dem Design-Review vom 01.12. (Schritte 1 bis 3 und „Nachttraining“ sind 
   - Stimmt die Pause nach **Sperren und Entsperren** des Handys?
 - [ ] Alles notieren, was im echten Training stört: Grundlage für Teilprojekt 4.
 
+## Offen: Freemium live schalten (Stand 05.12.)
+
+- [ ] **Rules deployen** (Selbst-Registrierung, `premium` nur vom Admin, Konto selbst löschen). Ohne Deploy scheitert jede Registrierung mit „Dafür fehlen dir die Berechtigungen“:
+  ```bash
+  npx firebase-tools deploy --only firestore:rules --project gymflow-917db
+  ```
+- [ ] **Platzhalter in `public/privacy.html` und `public/terms.html` ausfüllen** (Name, Anschrift, Kontakt-E-Mail; gelb markiert).
+- [ ] **Firebase Console → Authentication → Einstellungen → Nutzeraktionen:** „Registrierung (Erstellen) aktivieren“ und „Löschen aktivieren“ müssen **an** sein.
+- [ ] **E-Mail-Vorlage „Adresse bestätigen“** (Authentication → Vorlagen) auf Deutsch prüfen.
+- [ ] **Firebase Analytics im Web:** braucht in Deutschland eine Einwilligung (§ 25 TDDDG). Entweder `VITE_FIREBASE_MEASUREMENT_ID` in Vercel leeren (empfohlen, dann ist Analytics aus) oder später einen Einwilligungsdialog bauen.
+- [ ] **App Check nicht erzwingen**, solange die native App im Umlauf ist (sie hat noch keinen nativen App-Check-Anbieter).
+- [ ] **RevenueCat + App Store Connect:** Produkte, Berechtigung `premium`, Offering, Keys in `.env.local` (Anleitung in README → Native App → Käufe). Paid Applications Agreement muss unterschrieben sein.
+- [ ] **App Store Connect:** Datenschutz-URL `https://gym-flow-alpha-six.vercel.app/privacy.html`, Nutzungsbedingungen-Link in die Beschreibung, App-Datenschutz-Angaben passend zu `PrivacyInfo.xcprivacy`, Demo-Konto für App Review.
+- [ ] Danach **Live-Test:** Registrieren, Bestätigungsmail, Gast-Daten übernehmen, Premium vom Admin, Konto löschen (prüfen, dass auch der Login in Authentication → Nutzer weg ist).
+
 ## Offen: Auf das Handy bringen (Teilprojekt 1)
 
 - [x] **Rules deployen:** am 20.11. von Claude auf Wunsch ausgeführt, Firebase meldete „already up to date“ (waren also schon live). Bei künftigen Rules-Änderungen erneut nötig, Vercel deployt nur die App:
@@ -131,7 +146,8 @@ Aus dem Design-Review vom 01.12. (Schritte 1 bis 3 und „Nachttraining“ sind 
 ## Grenzen ohne Server (kostenloser Spark-Tarif, bewusst so gewählt)
 
 - Beim Löschen eines Nutzers bleibt der Login in Firebase Auth bestehen. Er hat aber keinerlei Zugriff, weil das Konto-Dokument fehlt. Endgültig löschen lässt er sich in der Console. Soll dieselbe E-Mail neu angelegt werden, muss der alte Login vorher dort entfernt werden.
-- Über die öffentliche Firebase-API kann sich technisch jeder einen Login anlegen. Ohne vom Admin erstelltes Konto-Dokument bekommt er aber keinen Datenzugriff (getestet).
+- Gekauftes Premium gilt nur in der nativen App (Berechtigung auf dem Gerät). Im Web sieht ein Käufer weiter den kostenlosen Plan, bis ein RevenueCat-Webhook (Cloud Functions) `premium` in Firestore schreiben könnte.
+- Eine Sperre greift über die Rules sofort; der Login selbst bleibt bestehen. Gesperrte Konten können sich nicht selbst löschen und dadurch neu registrieren.
 - Mit Cloud Functions (Blaze-Tarif) ließen sich Logins echt sperren und löschen und Rollen als Custom Claims führen. Das ist ein späterer Ausbau, falls nötig.
 
 ## Ideen für danach (optional)
@@ -144,7 +160,8 @@ Aus dem Design-Review vom 01.12. (Schritte 1 bis 3 und „Nachttraining“ sind 
 - **Fester Übungskatalog, keine eigenen Übungen.** Die Muskelgruppen-Zuordnung bleibt exakt.
 - **„Weites/Enges Brustrücken“** ist umgesetzt als Bankdrücken mit weitem bzw. engem Griff.
 - **Firestore enthält nur Nutzerdaten:** `users/{uid}` (Konto mit Rolle/Status/Wochenziel) und `users/{uid}/workout_logs/{YYYY-MM-DD}`.
-- **Geschlossenes System ohne Server:** Rollen und Status im Konto-Dokument statt Custom Claims, Nutzer-Anlage über eine zweite Firebase-Instanz im Admin-Client.
+- **Geschlossenes System ohne Server** (19.10. bis 05.12.): Rollen und Status im Konto-Dokument statt Custom Claims, Nutzer-Anlage über eine zweite Firebase-Instanz im Admin-Client.
+- **Öffentliche Freemium-App** (entschieden am 05.12.): Selbst-Registrierung nur mit E-Mail/Passwort; weiche E-Mail-Bestätigung wie cvapp (Erinnerung, keine Sperre); Free = die kostenlosen Übungen + Tracker + Sync, Premium = alle Übungen, Statistik, eigene Vorlagen, CSV-Export; Käufe über RevenueCat mit der Berechtigung auf dem Gerät (journalapp ADR 0005, weiter ohne Cloud Functions); Admin bleibt und kann Premium von Hand vergeben; Gast-Daten wandern bei der Registrierung ins Konto.
 - **Muskelverteilung in Sätzen** (nicht in Wiederholungen); Hilfsmuskeln zählen umschaltbar mit ½.
 - **Heatmap-Stufen nach Quartilen** der eigenen Trainingstage, damit sie für Einsteiger wie Fortgeschrittene aussagekräftig ist.
 - **Farbschema pro Gerät** (localStorage), nicht synchronisiert.

@@ -1,15 +1,19 @@
 import { AnimatePresence, m } from 'framer-motion'
-import { ArrowLeft, ArrowRight, CircleUser, Eye, EyeOff, LoaderCircle, Lock, Mail, MailCheck } from 'lucide-react'
-import { lazy, Suspense, useState, type FormEvent, type ReactNode } from 'react'
+import { ArrowLeft, ArrowRight, AtSign, CircleUser, Eye, EyeOff, LoaderCircle, Lock, Mail, MailCheck, UserRound } from 'lucide-react'
+import { lazy, Suspense, useEffect, useState, type FormEvent, type ReactNode } from 'react'
 import { useAuth } from '../../auth/authContext'
 import { authErrorMessage } from '../../auth/authErrors'
 import { Wordmark } from '../../components/ui/Wordmark'
-import { GUEST_EXERCISE_IDS } from '../../data/guest'
+import { FREE_EXERCISE_IDS } from '../../data/guest'
+import { LEGAL_URLS } from '../../lib/legal'
 import { fade } from '../../lib/motion'
+import { isValidEmail, MIN_PASSWORD_LENGTH } from '../../lib/passwords'
+import { isValidUsername, normalizeUsername, suggestUsername } from '../../lib/usernames'
 import { repository } from '../../services/repository'
 import { setLocale, useLocale, useT } from '../../i18n'
+import { clearSignUpRequest, signUpRequested } from './signUpIntent'
 
-type Mode = 'login' | 'reset' | 'reset-sent'
+type Mode = 'login' | 'signup' | 'reset' | 'reset-sent'
 
 // Loaded after the form, so the login screen itself stays light.
 const ExerciseAnimation = lazy(() =>
@@ -17,7 +21,9 @@ const ExerciseAnimation = lazy(() =>
 )
 
 export function LoginScreen() {
-  const [mode, setMode] = useState<Mode>('login')
+  // "Create account" in the guest mode lands here on the sign-up form.
+  const [mode, setMode] = useState<Mode>(() => (signUpRequested() ? 'signup' : 'login'))
+  useEffect(clearSignUpRequest, [])
   // Username or e-mail, shared by the login and reset forms.
   const [login, setLogin] = useState('')
   const { startGuest } = useAuth()
@@ -51,6 +57,11 @@ export function LoginScreen() {
                     <LoginForm login={login} onLoginChange={setLogin} onForgot={() => setMode('reset')} />
                   </Panel>
                 )}
+                {mode === 'signup' && (
+                  <Panel key="signup">
+                    <SignUpForm onBack={() => setMode('login')} />
+                  </Panel>
+                )}
                 {mode === 'reset' && (
                   <Panel key="reset">
                     <ResetForm login={login} onLoginChange={setLogin} onBack={() => setMode('login')} onSent={() => setMode('reset-sent')} />
@@ -65,7 +76,19 @@ export function LoginScreen() {
             </div>
 
             <div className="mt-6 text-center">
-              <p className="text-[13px] text-muted">{t.auth.noAccount}</p>
+              {mode === 'login' && (
+                <>
+                  <p className="text-[13px] text-muted">{t.auth.noAccount}</p>
+                  <button
+                    type="button"
+                    onClick={() => setMode('signup')}
+                    className="mt-3 w-full rounded-xl bg-fg py-3.5 text-[15px] font-semibold text-bg transition active:scale-[0.98]"
+                  >
+                    {t.auth.createAccount}
+                  </button>
+                  <p className="mt-5 text-[13px] text-muted">{t.auth.orTryFirst}</p>
+                </>
+              )}
               <button
                 type="button"
                 onClick={startGuest}
@@ -75,7 +98,7 @@ export function LoginScreen() {
                 <ArrowRight className="size-4 transition-transform group-hover:translate-x-0.5" strokeWidth={2.5} />
               </button>
               <p className="mt-2 text-[12px] text-muted">
-                {t.auth.guestHint(GUEST_EXERCISE_IDS.size)}
+                {t.auth.guestHint(FREE_EXERCISE_IDS.size)}
               </p>
             </div>
             {repository.mode === 'local' && (
@@ -165,6 +188,132 @@ function LoginForm({ login, onLoginChange, onForgot }: { login: string; onLoginC
         {busy && <LoaderCircle className="size-5 animate-spin" />}
         {busy ? t.auth.signingIn : t.auth.signIn}
       </button>
+    </form>
+  )
+}
+
+function SignUpForm({ onBack }: { onBack: () => void }) {
+  const { signUp } = useAuth()
+  const t = useT()
+  const [displayName, setDisplayName] = useState('')
+  // Suggested from the name until edited by hand.
+  const [username, setUsername] = useState<string | null>(null)
+  const [email, setEmail] = useState('')
+  const [password, setPassword] = useState('')
+  const [showPassword, setShowPassword] = useState(false)
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+  const shownUsername = username ?? suggestUsername(displayName)
+
+  const submit = async (event: FormEvent) => {
+    event.preventDefault()
+    if (busy) return
+    const name = normalizeUsername(shownUsername)
+    if (!displayName.trim()) return setError(t.auth.invalidName)
+    if (!isValidUsername(name)) return setError(t.auth.invalidUsername)
+    if (!isValidEmail(email)) return setError(t.auth.errors.invalidEmail)
+    if (password.length < MIN_PASSWORD_LENGTH) return setError(t.auth.shortPassword)
+    setBusy(true)
+    setError(null)
+    try {
+      await signUp({ email, username: name, displayName, password })
+      // On success the AuthProvider switches to the app.
+    } catch (signUpError) {
+      setError(authErrorMessage(signUpError))
+      setBusy(false)
+    }
+  }
+
+  const inputClass = 'w-full bg-transparent py-3.5 text-[16px] outline-none placeholder:text-muted/70'
+  return (
+    <form onSubmit={submit} noValidate>
+      <BackButton onClick={onBack} />
+      <h1 className="headline mt-4 text-[39px]">{t.auth.signUpTitle}</h1>
+      <p className="mt-1 text-[15px] text-muted">{t.auth.signUpHint}</p>
+      {repository.hasGuestData() && <p className="mt-2 text-[14px] font-medium">{t.auth.signUpGuestHint}</p>}
+
+      <div className="mt-7 space-y-3">
+        <Field icon={UserRound} label={t.auth.displayName}>
+          <input
+            type="text"
+            value={displayName}
+            onChange={(event) => setDisplayName(event.target.value)}
+            autoComplete="name"
+            placeholder={t.auth.displayName}
+            maxLength={60}
+            autoFocus
+            className={inputClass}
+          />
+        </Field>
+        <Field icon={AtSign} label={t.auth.username}>
+          <input
+            type="text"
+            value={shownUsername}
+            onChange={(event) => setUsername(event.target.value.toLowerCase())}
+            autoComplete="username"
+            autoCapitalize="none"
+            autoCorrect="off"
+            spellCheck={false}
+            placeholder={t.auth.username}
+            maxLength={20}
+            className={inputClass}
+          />
+        </Field>
+        <p className="px-1 text-[12px] text-muted">{t.auth.usernameHint}</p>
+        <Field icon={Mail} label={t.auth.email}>
+          <input
+            type="email"
+            value={email}
+            onChange={(event) => setEmail(event.target.value)}
+            autoComplete="email"
+            autoCapitalize="none"
+            autoCorrect="off"
+            spellCheck={false}
+            placeholder={t.auth.email}
+            className={inputClass}
+          />
+        </Field>
+        <Field icon={Lock} label={t.auth.newPassword}>
+          <input
+            type={showPassword ? 'text' : 'password'}
+            value={password}
+            onChange={(event) => setPassword(event.target.value)}
+            autoComplete="new-password"
+            placeholder={t.auth.newPassword}
+            className={inputClass}
+          />
+          <button
+            type="button"
+            onClick={() => setShowPassword((value) => !value)}
+            className="grid size-9 shrink-0 place-items-center rounded-full text-muted transition hover:bg-surface-solid hover:text-fg"
+            aria-label={showPassword ? t.auth.hidePassword : t.auth.showPassword}
+          >
+            {showPassword ? <EyeOff className="size-4.5" /> : <Eye className="size-4.5" />}
+          </button>
+        </Field>
+      </div>
+
+      <FormError message={error} />
+
+      <button
+        type="submit"
+        disabled={busy || !displayName.trim() || !email.trim() || !password}
+        className="mt-5 flex w-full items-center justify-center gap-2 rounded-xl bg-accent py-4 text-[16px] font-semibold text-accent-ink transition active:scale-[0.98] disabled:opacity-50 disabled:shadow-none"
+      >
+        {busy && <LoaderCircle className="size-5 animate-spin" />}
+        {busy ? t.auth.creatingAccount : t.auth.createAccount}
+      </button>
+      <p className="mt-4 text-center text-[12px] leading-relaxed text-muted">
+        {t.auth.consentBefore}
+        <a href={LEGAL_URLS.terms} target="_blank" rel="noreferrer" className="font-semibold underline">
+          {t.auth.terms}
+        </a>
+        {t.auth.consentMiddle}
+        <a href={LEGAL_URLS.privacy} target="_blank" rel="noreferrer" className="font-semibold underline">
+          {t.auth.privacy}
+        </a>
+        {t.auth.consentAfter}
+      </p>
     </form>
   )
 }

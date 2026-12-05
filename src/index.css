@@ -108,7 +108,7 @@
 }
 
 @theme {
-  --font-sans: 'Archivo', -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
+  --font-sans: 'Archivo Variable', -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
   --radius-4xl: 1.75rem;
   /* Surfaces: 20px. Controls stay at xl (12px), sheets at 4xl (28px). */
   --radius-3xl: 1.25rem;

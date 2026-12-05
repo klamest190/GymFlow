@@ -1,6 +1,6 @@
 import { m } from 'framer-motion'
-import { Check, Download, KeyRound, LoaderCircle, Lock, LogIn, LogOut, PlayCircle, Share, Smartphone, Trash2 } from 'lucide-react'
-import { useState, type ReactNode } from 'react'
+import { Check, Download, KeyRound, Lock, LogIn, LogOut, PlayCircle, Share, Smartphone, Trash2 } from 'lucide-react'
+import { useState } from 'react'
 import { snap } from '../../lib/motion'
 import { useBodyWeights } from '../../hooks/useData'
 import { useAuth, useSession } from '../../auth/authContext'
@@ -20,18 +20,19 @@ import { useWaveTempo } from '../tracker/useWaveTempo'
 import { repository } from '../../services/repository'
 import { RoleBadge, UserAvatar } from '../admin/UserBadges'
 import { GamificationDashboard } from '../gamification/GamificationDashboard'
-import { useGuestGate } from '../guest/guestGate'
+import { usePlanGate } from '../plan/planGate'
 import { useReplayOnboarding } from '../onboarding/onboardingContext'
 import { BodyWeightCard } from './BodyWeightCard'
 import { ExportRow } from './ExportCard'
-import { ProfileSection, SettingRow, SettingsList } from './ProfileCard'
+import { ActionRow, ProfileSection, SettingRow, SettingsList } from './ProfileCard'
+import { DeleteAccountRow, LegalRows, PlanCard, VerifyEmailBanner } from './AccountExtras'
 
 const GOAL_OPTIONS = [1, 2, 3, 4, 5, 6, 7]
 
 export function ProfilePage() {
   const { user, profile, isGuest } = useSession()
   const { preference, setPreference } = useTheme()
-  const gate = useGuestGate()
+  const gate = usePlanGate()
   const toast = useToast()
   const replayOnboarding = useReplayOnboarding()
   const t = useT()
@@ -54,6 +55,8 @@ export function ProfilePage() {
       <div className="mt-6 space-y-4 lg:mt-8">
         {/* Who is signed in, on the ground; account actions come last, where they're found when needed. */}
         {isGuest ? <GuestIdentity /> : <Identity />}
+        {!isGuest && <VerifyEmailBanner />}
+        {!isGuest && <PlanCard />}
 
         <GamificationDashboard />
 
@@ -104,7 +107,7 @@ export function ProfilePage() {
                 />
               </div>
             </SettingRow>
-            {isGuest ? (
+            {!gate.isPremium ? (
               <SettingRow title={t.profile.exportData} description={t.profile.exportGuestText} inline>
                 <button
                   type="button"
@@ -135,7 +138,22 @@ export function ProfilePage() {
         </ProfileSection>
 
         <ProfileSection title={t.profile.account}>
-          <SettingsList>{isGuest ? <GuestAccountRows /> : <AccountRows />}</SettingsList>
+          <SettingsList>
+            {isGuest ? (
+              <GuestAccountRows />
+            ) : (
+              <>
+                <AccountRows />
+                <DeleteAccountRow />
+              </>
+            )}
+          </SettingsList>
+        </ProfileSection>
+
+        <ProfileSection title={t.account.legal}>
+          <SettingsList>
+            <LegalRows />
+          </SettingsList>
         </ProfileSection>
 
         <p className="px-1 pt-2 text-center text-[12px] text-muted">
@@ -165,7 +183,7 @@ function Identity() {
 /** The guest's identity: what the mode means, and the way to an account as the one yellow action. */
 function GuestIdentity() {
   const { profile } = useSession()
-  const gate = useGuestGate()
+  const gate = usePlanGate()
   const t = useT()
   return (
     <section className="px-1 pb-2">
@@ -250,44 +268,6 @@ function GuestAccountRows() {
         onClick={() => (confirmDelete ? resetGuest() : setConfirmDelete(true))}
       />
     </>
-  )
-}
-
-/** A settings row that is itself the action (no control beside it). */
-function ActionRow({
-  icon,
-  title,
-  description,
-  busy = false,
-  danger,
-  onClick,
-}: {
-  icon: ReactNode
-  title: string
-  description?: string
-  busy?: boolean
-  danger?: boolean
-  onClick: () => void
-}) {
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      disabled={busy}
-      className="group flex w-full items-center gap-3 py-4 text-left disabled:opacity-60"
-    >
-      <span
-        className={`grid size-10 shrink-0 place-items-center rounded-xl bg-sunken transition-colors ${
-          danger ? 'text-danger group-hover:bg-danger-fill group-hover:text-white' : 'group-hover:bg-fg group-hover:text-bg'
-        }`}
-      >
-        {busy ? <LoaderCircle className="size-4.5 animate-spin" /> : icon}
-      </span>
-      <span className="min-w-0 flex-1">
-        <span className={`block text-[16px] font-semibold ${danger ? 'text-danger' : ''}`}>{title}</span>
-        {description && <span className="mt-0.5 block truncate text-[13px] text-muted">{description}</span>}
-      </span>
-    </button>
   )
 }
 

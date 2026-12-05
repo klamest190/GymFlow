@@ -16,7 +16,7 @@ import { createEntry, NEW_ENTRY_REPS, newSetValues, startWeightKg } from '../../
 import type { DateKey, Exercise, WorkoutEntry, WorkoutTemplate } from '../../types/models'
 import { useGamification } from '../gamification/gamificationContext'
 import { FigureThumb } from '../exercises/animation/FigureThumb'
-import { useGuestGate } from '../guest/guestGate'
+import { usePlanGate } from '../plan/planGate'
 import { useRestTimer } from '../rest/restTimerContext'
 import { DaySummary } from './DaySummary'
 import { ExerciseEntryCard } from './ExerciseEntryCard'
@@ -40,12 +40,12 @@ export function DailyTracker() {
   const [templatesOpen, setTemplatesOpen] = useState(false)
   const toast = useToast()
   const gamification = useGamification()
-  const gate = useGuestGate()
+  const gate = usePlanGate()
   const t = useT()
   const exercises = getExercises()
   // Guests get no templates: the buttons show a lock and explain it.
-  const openTemplates = () => (gate.isGuest ? gate.showUpgrade({ kind: 'templates' }) : setTemplatesOpen(true))
-  const TemplateIcon = gate.isGuest ? Lock : LayoutList
+  const openTemplates = () => (!gate.isPremium ? gate.showUpgrade({ kind: 'templates' }) : setTemplatesOpen(true))
+  const TemplateIcon = !gate.isPremium ? Lock : LayoutList
 
   const week = weekDays(date)
   const { logs, ready } = useLogsInRange(userId, week[0], week[6])

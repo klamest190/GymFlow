@@ -1,0 +1,53 @@
+import { define } from '../define'
+
+/** The own account: e-mail verification, legal links and deleting it. */
+export const account = define(
+  {
+    verifyTitle: 'Bitte bestätige deine E-Mail',
+    verifyText: (email: string) => `Wir haben dir einen Link an ${email} geschickt. So kannst du dein Passwort jederzeit zurücksetzen.`,
+    verifyResend: 'Link erneut senden',
+    verifyResent: 'Link ist unterwegs',
+    verifyCheck: 'Ich habe bestätigt',
+    verifyDone: 'E-Mail bestätigt. Danke!',
+    verifyStill: 'Noch nicht bestätigt. Schau auch im Spam-Ordner nach.',
+    legal: 'Rechtliches',
+    privacy: 'Datenschutzerklärung',
+    terms: 'Nutzungsbedingungen',
+    deleteAccount: 'Konto löschen',
+    deleteAccountText: 'Löscht dein Konto mit allen Trainingsdaten für immer.',
+    deleteTitle: 'Konto endgültig löschen?',
+    deleteIntro:
+      'Dein Konto, alle Trainingstage, Vorlagen, Körpergewichte und dein Fortschritt werden sofort gelöscht. Das lässt sich nicht rückgängig machen.',
+    deleteSubscription: 'Ein Premium-Abo läuft über deinen Apple-/Google-Account weiter. Kündige es dort, sonst wird es weiter abgerechnet.',
+    deletePassword: 'Zur Bestätigung dein Passwort',
+    deleteConfirm: 'Endgültig löschen',
+    deleting: 'Wird gelöscht …',
+    deleted: 'Dein Konto wurde gelöscht.',
+    deleteFailed: 'Konto nicht gelöscht',
+    adminCannotDelete: 'Als Admin kannst du dein Konto nicht selbst löschen. Gib die Admin-Rolle vorher ab.',
+  },
+  {
+    verifyTitle: 'Please confirm your e-mail',
+    verifyText: (email: string) => `We sent a link to ${email}. That way you can always reset your password.`,
+    verifyResend: 'Send link again',
+    verifyResent: 'The link is on its way',
+    verifyCheck: 'I’ve confirmed it',
+    verifyDone: 'E-mail confirmed. Thank you!',
+    verifyStill: 'Not confirmed yet. Check your spam folder too.',
+    legal: 'Legal',
+    privacy: 'Privacy policy',
+    terms: 'Terms of use',
+    deleteAccount: 'Delete account',
+    deleteAccountText: 'Deletes your account with all training data for good.',
+    deleteTitle: 'Delete your account for good?',
+    deleteIntro:
+      'Your account, all training days, templates, body weights and your progress are deleted right away. This can’t be undone.',
+    deleteSubscription: 'A Premium subscription keeps running through your Apple/Google account. Cancel it there, or it keeps being charged.',
+    deletePassword: 'Your password, to confirm',
+    deleteConfirm: 'Delete for good',
+    deleting: 'Deleting …',
+    deleted: 'Your account has been deleted.',
+    deleteFailed: 'Account not deleted',
+    adminCannotDelete: 'As an admin you can’t delete your own account. Hand over the admin role first.',
+  },
+)

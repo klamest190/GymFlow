@@ -1,12 +1,18 @@
 import { deleteApp, initializeApp } from 'firebase/app'
 import {
+  EmailAuthProvider,
   createUserWithEmailAndPassword,
+  deleteUser as deleteLogin,
   inMemoryPersistence,
   initializeAuth,
   onAuthStateChanged,
+  reauthenticateWithCredential,
+  reload,
+  sendEmailVerification,
   sendPasswordResetEmail,
   signInWithEmailAndPassword,
   signOut,
+  type User,
 } from 'firebase/auth'
 import {
   Timestamp,
@@ -49,13 +55,18 @@ export const COLLECTIONS = {
   usernames: 'usernames',
 } as const
 
-/** Per-user subcollections, all removed when an admin deletes the account. */
+/** Per-user subcollections, all removed when an account is deleted (by an admin or its owner). */
 const USER_SUBCOLLECTIONS = [COLLECTIONS.workoutLogs, COLLECTIONS.templates, COLLECTIONS.bodyWeights] as const
 
 const logError = (context: string) => (error: Error) => console.error(`[GymFlow] ${context}`, error)
 
 /** Error with a Firebase-style code, so `authErrorMessage` maps it like any other. */
 const codeError = (code: string) => Object.assign(new Error(code), { code })
+
+const toAuthUser = (user: User) => ({ uid: user.uid, email: user.email, emailVerified: user.emailVerified })
+
+/** Batches are limited to 500 writes; this leaves room for the account and username deletes. */
+const BATCH_SIZE = 450
 
 const toMillis = (value: unknown) => (value instanceof Timestamp ? value.toMillis() : Date.now())
 const toMillisOrNull = (value: unknown) => (value instanceof Timestamp ? value.toMillis() : null)
@@ -87,6 +98,7 @@ function readProfile(snapshot: DocumentSnapshot<DocumentData>): UserProfile {
     displayName: data.displayName ?? '',
     role: data.role === 'admin' ? 'admin' : 'user',
     status: data.status === 'active' ? 'active' : 'disabled',
+    premium: data.premium === true,
     weeklyGoalDays: data.weeklyGoalDays ?? DEFAULT_WEEKLY_GOAL_DAYS,
     dumbbellKg: typeof data.dumbbellKg === 'number' ? data.dumbbellKg : DEFAULT_DUMBBELL_KG,
     createdAt: toMillis(data.createdAt),
@@ -125,7 +137,101 @@ export function createFirestoreRepository(): GymflowRepository {
     mode: 'firebase',
 
     onAuthChange(onChange) {
-      return onAuthStateChanged(auth, (user) => onChange(user ? { uid: user.uid, email: user.email } : null))
+      return onAuthStateChanged(auth, (user) => onChange(user ? toAuthUser(user) : null))
+    },
+
+    async signUp(input) {
+      const email = input.email.trim().toLowerCase()
+      const username = normalizeUsername(input.username)
+      const displayName = input.displayName.trim()
+      // Checked before the login exists, so a taken name never leaves a login behind. A race is
+      // still caught by the rules (the mapping can't be overwritten) and rolled back below.
+      if (await usernameTaken(username)) throw codeError('username-taken')
+      const credential = await createUserWithEmailAndPassword(auth, email, input.password)
+      const uid = credential.user.uid
+      try {
+        const batch = writeBatch(db)
+        batch.set(userDoc(uid), {
+          email,
+          username,
+          displayName,
+          role: 'user',
+          status: 'active',
+          weeklyGoalDays: DEFAULT_WEEKLY_GOAL_DAYS,
+          createdAt: serverTimestamp(),
+          createdBy: uid,
+          updatedAt: serverTimestamp(),
+          lastLoginAt: null,
+        })
+        batch.set(usernameDoc(username), { uid, email })
+        await batch.commit()
+      } catch (error) {
+        // No login without an account: the new user may delete their own fresh login.
+        await deleteLogin(credential.user).catch(logError('rollback of new login'))
+        throw error
+      }
+      // Soft verification: the account works at once, the profile reminds until the link is clicked.
+      sendEmailVerification(credential.user).catch(logError('verification mail'))
+      return uid
+    },
+
+    async sendVerificationEmail() {
+      if (!auth.currentUser) throw codeError('auth/no-current-user')
+      await sendEmailVerification(auth.currentUser)
+    },
+
+    async reloadAuthUser() {
+      if (!auth.currentUser) return null
+      await reload(auth.currentUser)
+      return toAuthUser(auth.currentUser)
+    },
+
+    async deleteOwnAccount(userId, password) {
+      const login = auth.currentUser
+      if (!login || login.uid !== userId || !login.email) throw codeError('auth/no-current-user')
+      // Firebase deletes a login only after a recent sign-in; asking first also means nothing is
+      // deleted when the password is wrong.
+      await reauthenticateWithCredential(login, EmailAuthProvider.credential(login.email, password))
+      // Data first: once the account document is gone, the rules allow nothing anymore.
+      for (const name of USER_SUBCOLLECTIONS) {
+        const docs = (await getDocs(collection(db, COLLECTIONS.users, userId, name))).docs
+        for (let index = 0; index < docs.length; index += BATCH_SIZE) {
+          const batch = writeBatch(db)
+          docs.slice(index, index + BATCH_SIZE).forEach((document) => batch.delete(document.ref))
+          await batch.commit()
+        }
+      }
+      const username = (await getDoc(userDoc(userId))).data()?.username
+      const batch = writeBatch(db)
+      if (typeof username === 'string') batch.delete(usernameDoc(username))
+      batch.delete(userDoc(userId))
+      await batch.commit()
+      await deleteLogin(login)
+    },
+
+    async importGuestData(userId, data) {
+      const writes: ((batch: ReturnType<typeof writeBatch>) => void)[] = [
+        ...data.logs.map((log) => (batch: ReturnType<typeof writeBatch>) => {
+          const { id, ...fields } = log
+          batch.set(doc(logsCollection(userId), id), {
+            ...fields,
+            userId,
+            createdAt: Timestamp.fromMillis(log.createdAt),
+            updatedAt: serverTimestamp(),
+          })
+        }),
+        ...data.templates.map((template) => (batch: ReturnType<typeof writeBatch>) => {
+          batch.set(doc(templatesCollection(userId)), { name: template.name, exercises: template.exercises, createdAt: serverTimestamp() })
+        }),
+        ...data.bodyWeights.map((entry) => (batch: ReturnType<typeof writeBatch>) => {
+          batch.set(doc(bodyWeightsCollection(userId), entry.date), { date: entry.date, weightKg: entry.weightKg, updatedAt: serverTimestamp() })
+        }),
+      ]
+      for (let index = 0; index < writes.length; index += BATCH_SIZE) {
+        const batch = writeBatch(db)
+        writes.slice(index, index + BATCH_SIZE).forEach((write) => write(batch))
+        await batch.commit()
+      }
     },
 
     async signIn(login, password) {
@@ -218,6 +324,7 @@ export function createFirestoreRepository(): GymflowRepository {
           displayName,
           role: input.role,
           status: 'active',
+          premium: false,
           weeklyGoalDays: DEFAULT_WEEKLY_GOAL_DAYS,
           dumbbellKg: DEFAULT_DUMBBELL_KG,
           createdAt: now,
@@ -252,9 +359,9 @@ export function createFirestoreRepository(): GymflowRepository {
       // Batches are limited to 500 writes, so each subcollection is deleted in chunks.
       for (const name of USER_SUBCOLLECTIONS) {
         const docs = (await getDocs(collection(db, COLLECTIONS.users, userId, name))).docs
-        for (let index = 0; index < docs.length; index += 450) {
+        for (let index = 0; index < docs.length; index += BATCH_SIZE) {
           const batch = writeBatch(db)
-          docs.slice(index, index + 450).forEach((document) => batch.delete(document.ref))
+          docs.slice(index, index + BATCH_SIZE).forEach((document) => batch.delete(document.ref))
           await batch.commit()
         }
       }

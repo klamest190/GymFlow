@@ -204,10 +204,10 @@ export interface GamificationState {
 export interface UserProfile {
   /** Firebase Auth uid (= document ID). */
   id: string
-  /** Login e-mail, copied from Auth when the admin creates the account (informational, immutable). */
+  /** Login e-mail, copied from Auth when the account is created (informational, immutable). */
   email: string
   /**
-   * Alternative login to the e-mail (lowercase, unique, admin-managed). Mirrored by
+   * Alternative login to the e-mail (lowercase, unique; chosen at sign-up, changed by an admin). Mirrored by
    * `usernames/{username}` → `{ uid, email }`. `null` for accounts created before usernames existed.
    */
   username: string | null
@@ -216,12 +216,20 @@ export interface UserProfile {
   role: UserRole
   /** 'disabled' locks the user out of all data immediately (enforced by the security rules). */
   status: UserStatus
+  /**
+   * Premium granted by an admin (by hand, e.g. for testers). Bought Premium is the store
+   * entitlement on the device instead (services/purchases.ts); `lib/plan.ts` combines both.
+   */
+  premium: boolean
   /** Target number of training days per week (1–7), shown as goal ring on the dashboard. */
   weeklyGoalDays: number
   /** Weight of one dumbbell (kg) that newly added exercises start with; each set can still differ. */
   dumbbellKg: number
   createdAt: number
-  /** uid of the admin who created the account; `null` for the bootstrap admin created in the console. */
+  /**
+   * uid of whoever created the account: the admin, or the user themselves at sign-up. `null` for
+   * the bootstrap admin created in the console.
+   */
   createdBy: string | null
   updatedAt: number
   lastLoginAt: number | null
@@ -250,8 +258,16 @@ export interface NewUserInput {
   role: UserRole
 }
 
+/** What a person enters to create their own account. */
+export interface SignUpInput {
+  email: string
+  username: string
+  displayName: string
+  password: string
+}
+
 /** Fields an admin may change on an existing account (the username has its own method). */
-export type UserUpdate = Partial<Pick<UserProfile, 'displayName' | 'role' | 'status'>>
+export type UserUpdate = Partial<Pick<UserProfile, 'displayName' | 'role' | 'status' | 'premium'>>
 
 // ─── Auth state (client only) ───────────────────────────────────────────────
 
@@ -259,6 +275,8 @@ export type UserUpdate = Partial<Pick<UserProfile, 'displayName' | 'role' | 'sta
 export interface AuthUser {
   uid: string
   email: string | null
+  /** Soft verification: the app works either way, the profile reminds until the link was clicked. */
+  emailVerified: boolean
 }
 
 export type NoAccessReason = 'missing-profile' | 'disabled'
@@ -266,6 +284,6 @@ export type NoAccessReason = 'missing-profile' | 'disabled'
 export type AuthState =
   | { status: 'loading' }
   | { status: 'signed-out' }
-  /** Signed in, but without an active account document: deleted or disabled by an admin, or never provisioned. */
+  /** Signed in, but without an active account document: deleted or disabled, or the sign-up broke off. */
   | { status: 'no-access'; user: AuthUser; reason: NoAccessReason }
   | { status: 'signed-in'; user: AuthUser; profile: UserProfile; isAdmin: boolean; isGuest: boolean }

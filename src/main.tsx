@@ -1,6 +1,9 @@
 import { LazyMotion, MotionConfig } from 'framer-motion'
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
+// Archivo with both axes (width 62–125 %, weight 100–900), served from our own host: no request
+// to Google Fonts (privacy) and it works offline and in the native app.
+import '@fontsource-variable/archivo/wdth.css'
 import './index.css'
 import App from './App.tsx'
 import { AuthProvider } from './auth/AuthProvider'

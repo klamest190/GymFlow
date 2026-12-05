@@ -1,12 +1,14 @@
-import { Lock } from 'lucide-react'
-import { UnlockList, UpgradeActions } from './GuestGateProvider'
+import { Lock, Sparkles } from 'lucide-react'
+import { PremiumUnlocks, UnlockList, UpgradeActions } from './PlanGateProvider'
+import { usePlanGate } from './planGate'
 import { useT } from '../../i18n'
 
 /** Height of each bar in the decorative chart, in percent. */
 const PREVIEW_BARS = [34, 52, 41, 66, 58, 74, 49, 82, 70, 88, 63, 95]
 
-/** The statistics tab of a guest: a still preview of the charts behind a lock. */
+/** The statistics tab on the free plan: a still preview of the charts behind a lock. */
 export function LockedStats() {
+  const gate = usePlanGate()
   const t = useT()
   return (
     <div className="mx-auto max-w-3xl">
@@ -32,10 +34,24 @@ export function LockedStats() {
         </div>
       </section>
 
-      <div className="mt-4 space-y-4">
-        <UnlockList />
-        <UpgradeActions />
-      </div>
+      {gate.isGuest ? (
+        <div className="mt-4 space-y-4">
+          <UnlockList />
+          <UpgradeActions />
+        </div>
+      ) : (
+        <div className="mt-4 space-y-4">
+          <PremiumUnlocks />
+          <button
+            type="button"
+            onClick={() => gate.showUpgrade({ kind: 'stats' })}
+            className="flex w-full items-center justify-center gap-2 rounded-xl bg-accent py-3.5 text-[16px] font-semibold text-accent-ink transition active:scale-[0.98]"
+          >
+            <Sparkles className="size-4.5" strokeWidth={2.5} />
+            {t.plan.getPremium}
+          </button>
+        </div>
+      )}
     </div>
   )
 }

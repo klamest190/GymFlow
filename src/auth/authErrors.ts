@@ -19,8 +19,11 @@ const CODES: Record<string, ErrorKey> = {
   'auth/api-key-not-valid.-please-pass-a-valid-api-key.': 'invalidApiKey',
   'auth/configuration-not-found': 'configurationNotFound',
   'auth/unauthorized-domain': 'unauthorizedDomain',
-  // Account creation (admin)
+  // Account creation (sign-up and admin)
   'auth/email-already-in-use': 'emailInUse',
+  'auth/password-does-not-meet-requirements': 'weakPassword',
+  // Account deletion
+  'auth/requires-recent-login': 'requiresRecentLogin',
   'auth/weak-password': 'weakPassword',
   'username-taken': 'usernameTaken',
   // Firestore

@@ -1,0 +1,46 @@
+/* Shared style of the standalone legal pages (privacy.html, terms.html): GymFlow's night theme. */
+:root {
+  color-scheme: dark light;
+  --bg: #0c1120;
+  --card: #151c2e;
+  --text: #eef0f3;
+  --muted: #a9b1c1;
+  --line: #263049;
+  --accent: #f2c200;
+  --todo: #ffdf6b;
+}
+@media (prefers-color-scheme: light) {
+  :root {
+    --bg: #e8eae7;
+    --card: #ffffff;
+    --text: #1c1f22;
+    --muted: #4c535b;
+    --line: #d3d6d2;
+    --accent: #6f5600;
+    --todo: #7a5d00;
+  }
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  padding: max(24px, env(safe-area-inset-top)) 16px 64px;
+  background: var(--bg);
+  color: var(--text);
+  font: 16px/1.65 -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+}
+main { max-width: 720px; margin: 0 auto; }
+header { margin-bottom: 24px; }
+.brand { color: var(--accent); font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; font-size: 13px; }
+h1 { font-size: clamp(28px, 6vw, 40px); line-height: 1.15; margin: 8px 0; }
+h2 { font-size: 19px; margin: 0 0 8px; }
+h3 { font-size: 16px; margin: 16px 0 4px; }
+section { background: var(--card); border: 1px solid var(--line); border-radius: 18px; padding: 20px 22px; margin: 12px 0; }
+p, li { color: var(--muted); }
+p { margin: 8px 0; }
+ul { padding-left: 20px; margin: 8px 0; }
+strong { color: var(--text); }
+a { color: var(--accent); }
+.meta { color: var(--muted); font-size: 14px; }
+.lang { display: flex; gap: 12px; font-size: 14px; font-weight: 600; }
+.todo { color: var(--todo); font-weight: 700; }
+footer { margin-top: 32px; text-align: center; font-size: 13px; color: var(--muted); }

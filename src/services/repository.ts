@@ -1,4 +1,4 @@
-import { createGuestProfile, isGuestUid } from '../data/guest'
+import { createGuestProfile, GUEST_UID, isGuestUid } from '../data/guest'
 import { isFirebaseConfigured } from '../lib/firebase'
 import type {
   AuthUser,
@@ -6,6 +6,7 @@ import type {
   DateKey,
   GamificationState,
   NewUserInput,
+  SignUpInput,
   UserProfile,
   UserUpdate,
   WorkoutLog,
@@ -17,6 +18,13 @@ import { noteFirestoreUsage, type UsageKind } from '../lib/usageGuard'
 
 export type Unsubscribe = () => void
 
+/** What a guest logged on this device, carried into the account they create. */
+export interface GuestData {
+  logs: WorkoutLog[]
+  templates: Pick<WorkoutTemplate, 'name' | 'exercises'>[]
+  bodyWeights: BodyWeightEntry[]
+}
+
 /**
  * Storage abstraction so the UI never talks to Firebase directly. Only user data lives here;
  * the exercise catalog is static (`data/exercises.ts`).
@@ -24,7 +32,7 @@ export type Unsubscribe = () => void
 export interface GymflowRepository {
   mode: 'firebase' | 'local'
 
-  // ─── Auth (username or e-mail + password, no self sign-up) ───
+  // ─── Auth (username or e-mail + password; self sign-up with e-mail and password) ───
   /** Emits the signed-in identity, or `null` when signed out. */
   onAuthChange(onChange: (user: AuthUser | null) => void): Unsubscribe
   /**
@@ -35,6 +43,23 @@ export interface GymflowRepository {
   signOut(): Promise<void>
   /** Sends Firebase's password reset mail (German template); `login` as in `signIn`. */
   sendPasswordReset(login: string): Promise<void>
+  /**
+   * Creates the login, the account document and the username mapping, and signs in. Fails with
+   * `username-taken` before creating anything if the username is in use. Sends the verification
+   * mail (soft: the app works without a click). Returns the new uid.
+   */
+  signUp(input: SignUpInput): Promise<string>
+  /** Sends the verification mail again to the signed-in user. */
+  sendVerificationEmail(): Promise<void>
+  /** Re-reads the signed-in identity from the server, e.g. after the verification link was clicked. */
+  reloadAuthUser(): Promise<AuthUser | null>
+  /**
+   * Deletes the signed-in user's own account for good: data, username, account document and the
+   * login. Asks for the password again (Firebase requires a recent sign-in to delete a login).
+   */
+  deleteOwnAccount(userId: string, password: string): Promise<void>
+  /** Writes a guest's data into the freshly created account, in batches. */
+  importGuestData(userId: string, data: GuestData): Promise<void>
 
   // ─── users/{uid}: own account ───
   /** Emits `null` if the account document doesn't exist (not provisioned or deleted). */
@@ -97,6 +122,8 @@ type AppRepository = GymflowRepository & {
   startGuest(): void
   /** Ends the guest session and deletes its data from this device. */
   resetGuest(): void
+  /** Whether a guest logged anything on this device (it moves into an account created here). */
+  hasGuestData(): boolean
 }
 
 /** Which repository calls the usage guard counts, by name: data reads and writes, not auth. */
@@ -161,6 +188,32 @@ const unguarded: AppRepository = {
     // Signed in for real: the guest session ends, its data stays for a later guest visit.
     await guest.signOut()
   },
+  async signUp(input) {
+    const uid = await primary.signUp(input)
+    await guest.signOut()
+    // What was logged as a guest on this device moves into the new account (the guest is usually
+    // signed out already: the upgrade sheet leads to the sign-up through the login screen). The
+    // guest store is emptied only once the data arrived, so a failed import loses nothing.
+    const data = guest.exportUserData(GUEST_UID)
+    if (data.logs.length || data.templates.length || data.bodyWeights.length) {
+      try {
+        await primary.importGuestData(uid, data)
+        guest.clear()
+      } catch (error) {
+        console.error('[GymFlow] moving the guest data failed', error)
+      }
+    }
+    return uid
+  },
+  hasGuestData() {
+    const data = guest.exportUserData(GUEST_UID)
+    return data.logs.length + data.templates.length + data.bodyWeights.length > 0
+  },
+  sendVerificationEmail: () => primary.sendVerificationEmail(),
+  reloadAuthUser: () => primary.reloadAuthUser(),
+  // A guest has no account to delete; the profile offers "reset guest" instead.
+  deleteOwnAccount: (userId, password) => primary.deleteOwnAccount(userId, password),
+  importGuestData: (userId, data) => primary.importGuestData(userId, data),
   async signOut() {
     await Promise.all([guest.signOut(), primary.signOut()])
   },

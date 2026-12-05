@@ -1,12 +1,15 @@
 rules_version = '2';
 
-// GymFlow access model (closed system, no self sign-up):
+// GymFlow access model (public freemium app since 2026-12-05):
 // - Firebase Auth only proves identity. Access requires an account document users/{uid} with
-//   status 'active', which only an admin can create. Accounts registered via the public Auth
-//   API therefore can't read or write anything.
+//   status 'active'. A user creates their own at sign-up (role 'user', no premium, in one batch
+//   with their username); an admin can create accounts too.
 // - Roles live in users/{uid}.role ('admin' | 'user'); nobody can change their own role/status.
+//   A disabled account can't delete itself either, so it can't come back by signing up again.
+// - Premium: users/{uid}.premium is written by admins only. Bought Premium is the RevenueCat
+//   entitlement on the device (no Cloud Functions); no rule depends on Premium, the gates are UI.
 // - Login by username: usernames/{name} → { uid, email } is read before sign-in to find the
-//   login e-mail. Only admins write it, always in one batch with the account it belongs to.
+//   login e-mail. Written only in one batch with the account it belongs to.
 // - The exercise catalog ships with the app, so there is no exercises collection.
 service cloud.firestore {
   match /databases/{database}/documents {
@@ -96,13 +99,14 @@ service cloud.firestore {
     }
 
     function validAccount(data) {
-      return data.keys().hasOnly(['email', 'username', 'displayName', 'role', 'status', 'weeklyGoalDays', 'dumbbellKg',
+      return data.keys().hasOnly(['email', 'username', 'displayName', 'role', 'status', 'premium', 'weeklyGoalDays', 'dumbbellKg',
                                   'createdAt', 'createdBy', 'updatedAt', 'lastLoginAt', 'onboardingCompletedAt',
                                   'currentXP', 'totalXP', 'level', 'rank', 'unlockedAchievements'])
         && data.email is string
         && data.displayName is string && data.displayName.size() > 0 && data.displayName.size() <= 60
         && data.role in ['admin', 'user']
         && data.status in ['active', 'disabled']
+        && (!('premium' in data) || data.premium is bool)
         && validGoal(data)
         && validDumbbell(data)
         && validProgress(data);
@@ -117,11 +121,25 @@ service cloud.firestore {
       // Own document is always readable (also when disabled, so the app can show why).
       allow read: if isSelf(uid) || isAdmin();
 
-      allow create: if isAdmin()
-        && validAccount(request.resource.data)
-        && usernameClaimed(request.resource.data, uid)
+      // Admin-created, or the user's own at sign-up: a plain active user without Premium, progress
+      // or a finished tour, tied to the login's e-mail and to a username reserved in the same batch.
+      allow create: if validAccount(request.resource.data)
         && request.resource.data.status == 'active'
-        && request.resource.data.createdBy == request.auth.uid;
+        && request.resource.data.createdBy == request.auth.uid
+        && (
+          (isAdmin() && usernameClaimed(request.resource.data, uid))
+          || (
+            isSelf(uid)
+            && request.resource.data.role == 'user'
+            && request.resource.data.email == request.auth.token.email
+            && 'username' in request.resource.data
+            && usernameClaimed(request.resource.data, uid)
+            && !('premium' in request.resource.data)
+            && !('totalXP' in request.resource.data)
+            && request.resource.data.get('onboardingCompletedAt', null) == null
+            && request.resource.data.get('lastLoginAt', null) == null
+          )
+        );
 
       // Admin: name, username, role and status of any account, but never their own role/status
       // (no lockout). User: only their weekly goal, dumbbell weight, login timestamp, onboarding flag
@@ -129,8 +147,8 @@ service cloud.firestore {
       allow update: if (
           isAdmin()
           && validAccount(request.resource.data)
-          && changedOnly(['displayName', 'username', 'role', 'status', 'updatedAt'])
-          && (!isSelf(uid) || changedOnly(['displayName', 'username', 'updatedAt']))
+          && changedOnly(['displayName', 'username', 'role', 'status', 'premium', 'updatedAt'])
+          && (!isSelf(uid) || changedOnly(['displayName', 'username', 'premium', 'updatedAt']))
           && (usernameUnchanged() || usernameClaimed(request.resource.data, uid))
         ) || (
           isSelf(uid) && isActive()
@@ -142,7 +160,10 @@ service cloud.firestore {
           && validProgress(request.resource.data)
         );
 
-      allow delete: if isAdmin() && !isSelf(uid);
+      // Admins delete others; a user deletes their own account (App Store guideline 5.1.1(v)), but
+      // only while active (a disabled account could otherwise delete itself and sign up again) and
+      // not as an admin (no lockout, like role and status).
+      allow delete: if (isAdmin() && !isSelf(uid)) || (isSelf(uid) && isActive() && account().role != 'admin');
 
       // ─── users/{uid}/workout_logs/{YYYY-MM-DD}: one document per training day ───
       match /workout_logs/{date} {
@@ -189,9 +210,10 @@ service cloud.firestore {
       allow get: if true;
       allow list: if false;
 
-      // Only together with the account that points to it (same batch). Writing an existing name
-      // counts as an update and is denied, which is what keeps usernames unique.
-      allow create: if isAdmin()
+      // Only together with the account that points to it (same batch): by an admin, or by the user
+      // at sign-up. Writing an existing name counts as an update and is denied, which is what keeps
+      // usernames unique.
+      allow create: if (isAdmin() || (signedIn() && request.resource.data.uid == request.auth.uid))
         && validUsername(name)
         && request.resource.data.keys().hasOnly(['uid', 'email'])
         && request.resource.data.uid is string
@@ -199,7 +221,7 @@ service cloud.firestore {
         && getAfter(userPath(request.resource.data.uid)).data.email == request.resource.data.email;
 
       // Released only when its account is deleted or renamed in the same batch.
-      allow delete: if isAdmin()
+      allow delete: if (isAdmin() || (signedIn() && resource.data.uid == request.auth.uid))
         && (!existsAfter(userPath(resource.data.uid))
             || getAfter(userPath(resource.data.uid)).data.get('username', null) != name);
 

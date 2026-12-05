@@ -10,11 +10,12 @@ export const GUEST_UID = 'guest'
 export const isGuestUid = (uid: string) => uid === GUEST_UID
 
 /**
- * The exercises a guest can use: the top of the catalog order, from the easy staples through
- * the basic lifts to the isolation work, so every muscle group can be trained in full. Only the
- * coordination-heavy and advanced exercises at the end of the catalog show with a lock.
+ * The exercises of the free plan (guests and accounts without Premium): the top of the catalog
+ * order, from the easy staples through the basic lifts to the isolation work, so every muscle
+ * group can be trained in full. Only the coordination-heavy and advanced exercises at the end of
+ * the catalog show with a lock (see features/plan/planGate.ts).
  */
-export const GUEST_EXERCISE_IDS: ReadonlySet<string> = new Set([
+export const FREE_EXERCISE_IDS: ReadonlySet<string> = new Set([
   'bicep-curls',
   'one-arm-dumbbell-row',
   'lunges',
@@ -45,6 +46,7 @@ export function createGuestProfile(now = Date.now()): UserProfile {
     displayName: 'Gast',
     role: 'user',
     status: 'active',
+    premium: false,
     weeklyGoalDays: DEFAULT_WEEKLY_GOAL_DAYS,
     dumbbellKg: DEFAULT_DUMBBELL_KG,
     createdAt: now,

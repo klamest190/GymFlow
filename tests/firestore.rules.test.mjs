@@ -80,6 +80,69 @@ describe('login without account document (self-registered via the public Auth AP
   test('may read its own (missing) document, so the app can explain', () => assertSucceeds(getDoc(doc(as(STRANGER), 'users', STRANGER))))
 })
 
+// ─── Self sign-up (public freemium app) ───
+const NEWBIE = 'newbie-uid'
+const NEWBIE_EMAIL = 'newbie@example.com'
+const asNewbie = () => env.authenticatedContext(NEWBIE, { email: NEWBIE_EMAIL }).firestore()
+const signUpDoc = (overrides) =>
+  account({ email: NEWBIE_EMAIL, username: 'newbie', createdBy: NEWBIE, createdAt: serverTimestamp(), updatedAt: serverTimestamp(), ...overrides })
+
+/** Account and username in one batch, like firestoreRepository.signUp. */
+function signUp(account = signUpDoc({}), mapping = { uid: NEWBIE, email: NEWBIE_EMAIL }, name = 'newbie') {
+  const db = asNewbie()
+  const batch = writeBatch(db)
+  batch.set(doc(db, 'users', NEWBIE), account)
+  batch.set(doc(db, 'usernames', name), mapping)
+  return batch.commit()
+}
+
+describe('self sign-up', () => {
+  test('creates own account and username in one batch', () => assertSucceeds(signUp()))
+  test('cannot create the account without a username', () => {
+    const { username: _username, ...withoutUsername } = signUpDoc({})
+    return assertFails(setDoc(doc(asNewbie(), 'users', NEWBIE), withoutUsername))
+  })
+  test('cannot sign up as admin', () => assertFails(signUp(signUpDoc({ role: 'admin' }))))
+  test('cannot grant itself Premium', () => assertFails(signUp(signUpDoc({ premium: true }))))
+  test('cannot even write premium: false', () => assertFails(signUp(signUpDoc({ premium: false }))))
+  test('cannot start with XP', () => assertFails(signUp(signUpDoc(progress({})))))
+  test('cannot use another e-mail than its login', () =>
+    assertFails(signUp(signUpDoc({ email: 'victim@example.com' }), { uid: NEWBIE, email: 'victim@example.com' })))
+  test('cannot attribute the account to someone else', () => assertFails(signUp(signUpDoc({ createdBy: ADMIN }))))
+  test('cannot take a username that exists', () =>
+    assertFails(signUp(signUpDoc({ username: 'user1' }), { uid: NEWBIE, email: NEWBIE_EMAIL }, 'user1')))
+  test('cannot reserve a username for someone else', () =>
+    assertFails(setDoc(doc(asNewbie(), 'usernames', 'squatted'), { uid: USER, email: 'user@example.com' })))
+  test('cannot reserve a username without the account pointing to it', () =>
+    assertFails(setDoc(doc(asNewbie(), 'usernames', 'spare'), { uid: NEWBIE, email: NEWBIE_EMAIL })))
+  test('may then write its logs', async () => {
+    await assertSucceeds(signUp())
+    await assertSucceeds(setDoc(doc(asNewbie(), 'users', NEWBIE, 'workout_logs', '2026-12-05'), log(NEWBIE, '2026-12-05')))
+  })
+})
+
+describe('Premium', () => {
+  test('a user cannot grant itself Premium', () => assertFails(updateDoc(doc(as(USER), 'users', USER), { premium: true })))
+  test('an admin grants Premium', () => assertSucceeds(updateDoc(doc(as(ADMIN), 'users', USER), { premium: true, updatedAt: serverTimestamp() })))
+  test('an admin grants itself Premium', () => assertSucceeds(updateDoc(doc(as(ADMIN), 'users', ADMIN), { premium: true })))
+  test('rejects a non-boolean Premium', () => assertFails(updateDoc(doc(as(ADMIN), 'users', USER), { premium: 'yes' })))
+})
+
+describe('own account deletion (App Store 5.1.1(v))', () => {
+  test('deletes account and username in one batch', () => {
+    const db = as(USER)
+    const batch = writeBatch(db)
+    batch.delete(doc(db, 'usernames', 'user1'))
+    batch.delete(doc(db, 'users', USER))
+    return assertSucceeds(batch.commit())
+  })
+  test('cannot release its username while keeping the account', () => assertFails(deleteDoc(doc(as(USER), 'usernames', 'user1'))))
+  test('cannot release someone else’s username', () => {
+    const db = as(OTHER)
+    return assertFails(deleteDoc(doc(db, 'usernames', 'user1')))
+  })
+})
+
 describe('active user', () => {
   test('reads own account', () => assertSucceeds(getDoc(doc(as(USER), 'users', USER))))
   test('cannot read another account', () => assertFails(getDoc(doc(as(USER), 'users', OTHER))))
@@ -97,7 +160,7 @@ describe('active user', () => {
   test('cannot promote itself to admin', () => assertFails(updateDoc(doc(as(USER), 'users', USER), { role: 'admin' })))
   test('cannot change own status', () => assertFails(updateDoc(doc(as(USER), 'users', USER), { status: 'disabled' })))
   test('cannot rename itself (admin-managed)', () => assertFails(updateDoc(doc(as(USER), 'users', USER), { displayName: 'Hacker' })))
-  test('cannot delete own account', () => assertFails(deleteDoc(doc(as(USER), 'users', USER))))
+  test('deletes own account', () => assertSucceeds(deleteDoc(doc(as(USER), 'users', USER))))
   test('reads own logs', () => assertSucceeds(getDocs(collection(as(USER), 'users', USER, 'workout_logs'))))
   test('writes own log', () => assertSucceeds(setDoc(doc(as(USER), 'users', USER, 'workout_logs', '2026-10-18'), log(USER, '2026-10-18'))))
   test('deletes own log', () => assertSucceeds(deleteDoc(doc(as(USER), 'users', USER, 'workout_logs', '2026-10-19'))))
@@ -116,6 +179,7 @@ describe('disabled user', () => {
   test('cannot change own weekly goal', () => assertFails(updateDoc(doc(as(DISABLED), 'users', DISABLED), { weeklyGoalDays: 4 })))
   test('cannot change own dumbbell weight', () => assertFails(updateDoc(doc(as(DISABLED), 'users', DISABLED), { dumbbellKg: 6 })))
   test('cannot reactivate itself', () => assertFails(updateDoc(doc(as(DISABLED), 'users', DISABLED), { status: 'active' })))
+  test('cannot delete itself (and sign up again)', () => assertFails(deleteDoc(doc(as(DISABLED), 'users', DISABLED))))
 })
 
 describe('admin', () => {

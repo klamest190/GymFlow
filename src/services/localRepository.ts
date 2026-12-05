@@ -8,12 +8,13 @@ import {
   type WorkoutLog,
   type WorkoutTemplate,
 } from '../types/models'
-import type { GymflowRepository } from './repository'
+import type { GuestData, GymflowRepository } from './repository'
 
 /**
  * Demo mode used when no Firebase config is present. Mirrors the Firestore documents in
  * localStorage so the UI behaves identically. Passwords are not checked; the first login
- * becomes the demo admin, later logins must use an e-mail or username the admin created.
+ * becomes the demo admin, later logins must use an e-mail or username that exists (created by the
+ * admin or through sign-up).
  */
 const keysFor = (prefix: string) =>
   ({
@@ -30,6 +31,8 @@ export interface LocalRepository extends GymflowRepository {
   startSession(profile: UserProfile): void
   /** Deletes every record of this store, the session included. */
   clear(): void
+  /** Everything stored for this user, e.g. to carry a guest's training into a new account. */
+  exportUserData(userId: string): GuestData
 }
 
 /** Per-user records stored as `{ "<userId>/<id>": value }`, like the logs. */
@@ -54,6 +57,35 @@ function write(key: string, value: unknown) {
   }
 }
 
+/** A fresh account document: active, no Premium, no progress yet. */
+function newProfile(
+  id: string,
+  email: string,
+  username: string | null,
+  displayName: string,
+  role: UserProfile['role'],
+  createdBy: string | null,
+  now: number,
+): UserProfile {
+  return {
+    id,
+    email,
+    username,
+    displayName,
+    role,
+    status: 'active',
+    premium: false,
+    weeklyGoalDays: DEFAULT_WEEKLY_GOAL_DAYS,
+    dumbbellKg: DEFAULT_DUMBBELL_KG,
+    createdAt: now,
+    createdBy,
+    updatedAt: now,
+    lastLoginAt: null,
+    onboardingCompletedAt: null,
+    gamification: null,
+  }
+}
+
 /** Demo-mode error with a Firebase-style code, so the UI's error mapping works unchanged. */
 const demoError = (code: string) => Object.assign(new Error(code), { code })
 
@@ -67,7 +99,10 @@ export function createLocalRepository(prefix = 'gymflow'): LocalRepository {
   /** Stored accounts; demo accounts from before the dumbbell setting get the default. */
   const readUsers = () =>
     Object.fromEntries(
-      Object.entries(read<Record<string, UserProfile>>(KEYS.users, {})).map(([id, user]) => [id, { ...user, dumbbellKg: user.dumbbellKg ?? DEFAULT_DUMBBELL_KG }]),
+      Object.entries(read<Record<string, UserProfile>>(KEYS.users, {})).map(([id, user]) => [
+        id,
+        { ...user, dumbbellKg: user.dumbbellKg ?? DEFAULT_DUMBBELL_KG, premium: user.premium === true },
+      ]),
     )
 
   /** Finds an account by e-mail or username (demo data from before usernames has none). */
@@ -88,6 +123,18 @@ export function createLocalRepository(prefix = 'gymflow'): LocalRepository {
     if (event.key && Object.values<string>(KEYS).includes(event.key)) notify()
   })
 
+  /** The account and everything it owns. */
+  const removeUser = (userId: string) => {
+    const users = readUsers()
+    delete users[userId]
+    write(KEYS.users, users)
+    for (const storageKey of [KEYS.logs, KEYS.templates, KEYS.bodyWeights]) {
+      const records = read<UserScoped<unknown>>(storageKey, {})
+      for (const key of Object.keys(records)) if (ownedBy(userId, key)) delete records[key]
+      write(storageKey, records)
+    }
+  }
+
   const saveUser = (user: UserProfile) => {
     write(KEYS.users, { ...readUsers(), [user.id]: user })
     notify()
@@ -98,7 +145,7 @@ export function createLocalRepository(prefix = 'gymflow'): LocalRepository {
 
     startSession(profile) {
       if (!readUsers()[profile.id]) write(KEYS.users, { ...readUsers(), [profile.id]: profile })
-      write(KEYS.session, { uid: profile.id, email: profile.email || null } satisfies AuthUser)
+      write(KEYS.session, { uid: profile.id, email: profile.email || null, emailVerified: true } satisfies AuthUser)
       notify()
     },
 
@@ -117,26 +164,71 @@ export function createLocalRepository(prefix = 'gymflow'): LocalRepository {
       if (!user && Object.keys(readUsers()).length === 0) {
         const now = Date.now()
         const email = isEmailLogin(normalized) ? normalized : `${normalized}@demo.local`
-        user = {
-          id: `demo-${crypto.randomUUID()}`,
-          email,
-          username: isEmailLogin(normalized) ? null : normalized,
-          displayName: email.split('@')[0],
-          role: 'admin',
-          status: 'active',
-          weeklyGoalDays: DEFAULT_WEEKLY_GOAL_DAYS,
-          dumbbellKg: DEFAULT_DUMBBELL_KG,
-          createdAt: now,
-          createdBy: null,
-          updatedAt: now,
-          lastLoginAt: null,
-          onboardingCompletedAt: null,
-          gamification: null,
-        }
+        const username = isEmailLogin(normalized) ? null : normalized
+        user = newProfile(`demo-${crypto.randomUUID()}`, email, username, email.split('@')[0], 'admin', null, now)
         saveUser(user)
       }
       if (!user) throw demoError('auth/invalid-credential')
-      write(KEYS.session, { uid: user.id, email: user.email } satisfies AuthUser)
+      write(KEYS.session, { uid: user.id, email: user.email, emailVerified: true } satisfies AuthUser)
+      notify()
+    },
+
+    exportUserData(userId) {
+      const owned = <T>(storageKey: string) =>
+        Object.entries(read<UserScoped<T>>(storageKey, {}))
+          .filter(([key]) => ownedBy(userId, key))
+          .map(([, value]) => value)
+      return {
+        logs: owned<WorkoutLog>(KEYS.logs),
+        templates: owned<WorkoutTemplate>(KEYS.templates).map(({ name, exercises }) => ({ name, exercises })),
+        bodyWeights: owned<BodyWeightEntry>(KEYS.bodyWeights),
+      }
+    },
+
+    async signUp(input) {
+      const email = input.email.trim().toLowerCase()
+      const username = normalizeUsername(input.username)
+      if (findUser(email)) throw demoError('auth/email-already-in-use')
+      if (findUser(username)) throw demoError('username-taken')
+      const now = Date.now()
+      const id = `demo-${crypto.randomUUID()}`
+      saveUser(newProfile(id, email, username, input.displayName.trim(), 'user', id, now))
+      write(KEYS.session, { uid: id, email, emailVerified: false } satisfies AuthUser)
+      notify()
+      return id
+    },
+
+    async sendVerificationEmail() {},
+
+    async reloadAuthUser() {
+      const session = read<AuthUser | null>(KEYS.session, null)
+      if (!session) return null
+      // The demo has no mail: "checking again" counts as having clicked the link.
+      const verified = { ...session, emailVerified: true }
+      write(KEYS.session, verified)
+      notify()
+      return verified
+    },
+
+    async deleteOwnAccount(userId) {
+      removeUser(userId)
+      write(KEYS.session, null)
+      notify()
+    },
+
+    async importGuestData(userId, data) {
+      const logs = read<Record<string, WorkoutLog>>(KEYS.logs, {})
+      for (const log of data.logs) logs[`${userId}/${log.id}`] = { ...log, userId }
+      write(KEYS.logs, logs)
+      const templates = read<UserScoped<WorkoutTemplate>>(KEYS.templates, {})
+      for (const template of data.templates) {
+        const id = crypto.randomUUID()
+        templates[`${userId}/${id}`] = { id, ...template, createdAt: Date.now() }
+      }
+      write(KEYS.templates, templates)
+      const weights = read<UserScoped<BodyWeightEntry>>(KEYS.bodyWeights, {})
+      for (const entry of data.bodyWeights) weights[`${userId}/${entry.date}`] = entry
+      write(KEYS.bodyWeights, weights)
       notify()
     },
 
@@ -181,22 +273,7 @@ export function createLocalRepository(prefix = 'gymflow'): LocalRepository {
       if (findUser(email)) throw demoError('auth/email-already-in-use')
       if (findUser(username)) throw demoError('username-taken')
       const now = Date.now()
-      const user: UserProfile = {
-        id: `demo-${crypto.randomUUID()}`,
-        email,
-        username,
-        displayName: input.displayName.trim(),
-        role: input.role,
-        status: 'active',
-        weeklyGoalDays: DEFAULT_WEEKLY_GOAL_DAYS,
-        dumbbellKg: DEFAULT_DUMBBELL_KG,
-        createdAt: now,
-        createdBy: adminId,
-        updatedAt: now,
-        lastLoginAt: null,
-        onboardingCompletedAt: null,
-        gamification: null,
-      }
+      const user = newProfile(`demo-${crypto.randomUUID()}`, email, username, input.displayName.trim(), input.role, adminId, now)
       saveUser(user)
       return user
     },
@@ -215,14 +292,7 @@ export function createLocalRepository(prefix = 'gymflow'): LocalRepository {
     },
 
     async deleteUser(userId) {
-      const users = readUsers()
-      delete users[userId]
-      write(KEYS.users, users)
-      for (const storageKey of [KEYS.logs, KEYS.templates, KEYS.bodyWeights]) {
-        const records = read<UserScoped<unknown>>(storageKey, {})
-        for (const key of Object.keys(records)) if (ownedBy(userId, key)) delete records[key]
-        write(storageKey, records)
-      }
+      removeUser(userId)
       notify()
     },
 

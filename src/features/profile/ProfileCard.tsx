@@ -1,3 +1,4 @@
+import { LoaderCircle } from 'lucide-react'
 import type { ReactNode } from 'react'
 
 /** Section with title and optional description, for content that needs room (e.g. the weight chart). */
@@ -46,5 +47,43 @@ export function SettingRow({
       </div>
       <div className={inline ? 'shrink-0' : 'mt-3'}>{children}</div>
     </div>
+  )
+}
+
+/** A settings row that is itself the action (no control beside it). */
+export function ActionRow({
+  icon,
+  title,
+  description,
+  busy = false,
+  danger,
+  onClick,
+}: {
+  icon: ReactNode
+  title: string
+  description?: string
+  busy?: boolean
+  danger?: boolean
+  onClick: () => void
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      disabled={busy}
+      className="group flex w-full items-center gap-3 py-4 text-left disabled:opacity-60"
+    >
+      <span
+        className={`grid size-10 shrink-0 place-items-center rounded-xl bg-sunken transition-colors ${
+          danger ? 'text-danger group-hover:bg-danger-fill group-hover:text-white' : 'group-hover:bg-fg group-hover:text-bg'
+        }`}
+      >
+        {busy ? <LoaderCircle className="size-4.5 animate-spin" /> : icon}
+      </span>
+      <span className="min-w-0 flex-1">
+        <span className={`block text-[16px] font-semibold ${danger ? 'text-danger' : ''}`}>{title}</span>
+        {description && <span className="mt-0.5 block truncate text-[13px] text-muted">{description}</span>}
+      </span>
+    </button>
   )
 }

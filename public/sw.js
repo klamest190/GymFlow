@@ -1,6 +1,6 @@
 // GymFlow service worker: makes the app shell load offline. Workout data is not cached here;
 // Firestore keeps its own offline cache in IndexedDB.
-const CACHE = 'gymflow-v3'
+const CACHE = 'gymflow-v4'
 const APP_SHELL = ['/', '/manifest.webmanifest', '/manifest.en.webmanifest', '/icon.svg', '/icon-192.png', '/icon-512.png']
 
 self.addEventListener('install', (event) => {
@@ -30,6 +30,9 @@ self.addEventListener('fetch', (event) => {
   if (request.method !== 'GET') return
   const url = new URL(request.url)
 
+  // Standalone pages (privacy.html, terms.html) are not the app: never store them as its shell.
+  if (request.mode === 'navigate' && url.pathname.endsWith('.html') && url.pathname !== '/index.html') return
+
   // Page loads: network first so updates arrive immediately, cached shell when offline.
   if (request.mode === 'navigate') {
     event.respondWith(
@@ -40,11 +43,8 @@ self.addEventListener('fetch', (event) => {
     return
   }
 
-  // Hashed build assets and Google Fonts never change under the same URL: cache first.
-  const immutable =
-    (url.origin === self.location.origin && url.pathname.startsWith('/assets/')) ||
-    url.hostname === 'fonts.gstatic.com' ||
-    url.hostname === 'fonts.googleapis.com'
+  // Hashed build assets (the self-hosted fonts included) never change under the same URL: cache first.
+  const immutable = url.origin === self.location.origin && url.pathname.startsWith('/assets/')
   if (immutable) {
     event.respondWith(caches.match(request).then((cached) => cached ?? fetch(request).then((response) => putInCache(request, response))))
     return

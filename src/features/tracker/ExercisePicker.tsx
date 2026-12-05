@@ -10,7 +10,7 @@ import { MUSCLE_GROUPS, type Exercise, type MuscleGroup } from '../../types/mode
 import { FigureThumb } from '../exercises/animation/FigureThumb'
 import { LazyAnimationStage } from '../exercises/animation/lazyFigures'
 import { InstructionSteps } from '../exercises/InstructionSteps'
-import { useGuestGate } from '../guest/guestGate'
+import { usePlanGate } from '../plan/planGate'
 
 interface ExercisePickerProps {
   open: boolean
@@ -27,7 +27,7 @@ export function ExercisePicker({ open, onClose, exercises, addedIds, onAdd }: Ex
   const [expandedId, setExpandedId] = useState<string | null>(null)
   // The row under the mouse demonstrates its exercise in the thumbnail.
   const [hoveredId, setHoveredId] = useState<string | null>(null)
-  const gate = useGuestGate()
+  const gate = usePlanGate()
   const t = useT()
 
   // In body order like the catalog filter, independent of the order of the exercises.

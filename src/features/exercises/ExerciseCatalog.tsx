@@ -7,7 +7,7 @@ import { FilterPills, type FilterOption } from '../../components/ui/FilterPills'
 import { Loadable } from '../../components/ui/Loadable'
 import { useToast } from '../../components/ui/toastContext'
 import { getExercise } from '../../data/exercises'
-import { GUEST_EXERCISE_IDS } from '../../data/guest'
+import { FREE_EXERCISE_IDS } from '../../data/guest'
 import { MUSCLE_GROUP_TINTS, REGION_TINTS } from '../../data/muscleGroups'
 import { useT, type Messages } from '../../i18n'
 import { EXERCISE_HISTORY_DAYS, FILTERABLE_MUSCLES, useExercises, type MuscleFilter } from '../../hooks/useExercises'
@@ -19,7 +19,7 @@ import type { ExerciseSession } from '../../lib/exerciseHistory'
 import { nextPlannedSet } from '../../lib/plannedSet'
 import { newSetValues } from '../../lib/workoutMath'
 import type { DateKey, Exercise } from '../../types/models'
-import { useGuestGate } from '../guest/guestGate'
+import { usePlanGate } from '../plan/planGate'
 import { openSetDraft } from '../tracker/useSetDraft'
 import { ExerciseAnimation } from './animation/ExerciseAnimation'
 import { EXERCISE_ANIMATIONS } from './animation/poses'
@@ -41,7 +41,7 @@ export function ExerciseCatalog() {
   const catalog = useExercises(user.uid)
   const [selectedId, setSelectedId] = useState<string | null>(null)
   const toast = useToast()
-  const gate = useGuestGate()
+  const gate = usePlanGate()
   const t = useT()
   const selected = selectedId ? (getExercise(selectedId) ?? null) : null
   // A language switch brings a new catalog array, so the sections also rename their muscles.
@@ -65,7 +65,7 @@ export function ExerciseCatalog() {
         <h1 className="headline text-[39px] lg:text-[49px]">{t.exercises.title}</h1>
         <p className="mt-2 text-[15px] text-muted">
           {t.exercises.count(catalog.exercises.length, catalog.totalCount, catalog.isFiltered)}
-          {gate.isGuest && t.exercises.guestCount(GUEST_EXERCISE_IDS.size)}
+          {!gate.isPremium && t.exercises.guestCount(FREE_EXERCISE_IDS.size)}
         </p>
       </header>
 

@@ -12,6 +12,14 @@ import { GamificationContext } from './gamificationContext'
 import { achievementText, messages } from '../../i18n'
 import { exerciseName } from '../../data/exercises'
 import { formatNumber } from '../../i18n/format'
+import { createThrottledSync } from '../../lib/throttledSync'
+
+/**
+ * At most one mirror write per minute. One device settles after a single write, but two devices
+ * that disagree about "today" (different time zones, a wrong clock) derive different XP from the
+ * same logs and would otherwise overwrite each other through the profile snapshot without end.
+ */
+const SYNC_INTERVAL_MS = 60_000
 
 function celebrate(toast: ShowToast, event: ProgressEvent) {
   const texts = messages()
@@ -57,7 +65,17 @@ export function GamificationProvider({ children }: { children: ReactNode }) {
   // Last state this device celebrated: prevents repeated toasts while our own write is still
   // on its way back through the profile snapshot (and under StrictMode's double effects).
   const celebrated = useRef<GamificationState | null>(null)
-  const warned = useRef(false)
+  const sync = useMemo(() => {
+    let warned = false
+    return createThrottledSync<GamificationState>((state) => {
+      repository.saveGamification(user.uid, state).catch((error) => {
+        if (warned) return
+        warned = true
+        console.warn('[GymFlow] saving gamification state failed', error)
+      })
+    }, SYNC_INTERVAL_MS)
+  }, [user.uid])
+  useEffect(() => sync.cancel, [sync])
 
   usePersonalRecordToasts(ready ? logs : null, toast)
 
@@ -70,13 +88,12 @@ export function GamificationProvider({ children }: { children: ReactNode }) {
     if (baseline) for (const event of detectProgressEvents(baseline, state)) celebrate(toast, event)
     celebrated.current = state
 
-    if (stored && isSameState(stored, state)) return
-    repository.saveGamification(user.uid, state).catch((error) => {
-      if (warned.current) return
-      warned.current = true
-      console.warn('[GymFlow] saving gamification state failed', error)
-    })
-  }, [evaluation, stored, toast, user.uid])
+    if (stored && isSameState(stored, state)) {
+      sync.cancel()
+      return
+    }
+    sync.push(state)
+  }, [evaluation, stored, toast, sync])
 
   const value = useMemo(() => (evaluation ? { ...evaluation, logs } : null), [evaluation, logs])
   return <GamificationContext.Provider value={value}>{children}</GamificationContext.Provider>

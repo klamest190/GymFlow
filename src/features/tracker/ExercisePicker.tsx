@@ -1,6 +1,7 @@
 import { AnimatePresence, m } from 'framer-motion'
 import { Check, ChevronDown, Lock, Plus, Search } from 'lucide-react'
 import { Suspense, useMemo, useState } from 'react'
+import { FilterPills, type FilterOption } from '../../components/ui/FilterPills'
 import { Sheet } from '../../components/ui/Sheet'
 import { useT } from '../../i18n'
 import { equipmentLabel } from '../../lib/gear'
@@ -44,10 +45,10 @@ export function ExercisePicker({ open, onClose, exercises, addedIds, onAdd }: Ex
     )
   }, [exercises, muscle, search])
 
-  const chip = (active: boolean) =>
-    `shrink-0 rounded-full px-3.5 py-1.5 text-[13px] font-semibold transition-colors ${
-      active ? 'bg-fg text-bg' : 'bg-sunken text-muted hover:text-fg'
-    }`
+  const muscleOptions: FilterOption<MuscleGroup | 'all'>[] = [
+    { value: 'all', label: t.tracker.allMuscles },
+    ...availableMuscles.map((group) => ({ value: group, label: t.catalog.muscles[group] })),
+  ]
 
   return (
     <Sheet
@@ -77,16 +78,13 @@ export function ExercisePicker({ open, onClose, exercises, addedIds, onAdd }: Ex
             enterKeyHint="search"
           />
         </label>
-        <div className="no-scrollbar scroll-row mt-3 [--row-inset:--spacing(5)] lg:[--row-inset:--spacing(7)]">
-          <button type="button" className={chip(muscle === 'all')} onClick={() => setMuscle('all')}>
-            {t.tracker.allMuscles}
-          </button>
-          {availableMuscles.map((group) => (
-            <button key={group} type="button" className={chip(muscle === group)} onClick={() => setMuscle(group)}>
-              {t.catalog.muscles[group]}
-            </button>
-          ))}
-        </div>
+        <FilterPills
+          label={t.exercises.filterByMuscle}
+          value={muscle}
+          onChange={setMuscle}
+          options={muscleOptions}
+          className="mt-3 [--row-inset:--spacing(5)] lg:[--row-inset:--spacing(7)]"
+        />
       </div>
 
       <ul className="mt-1 space-y-1">

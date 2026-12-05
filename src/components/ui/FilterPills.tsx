@@ -1,6 +1,7 @@
 import { m } from 'framer-motion'
 import { useEffect, useId, useRef } from 'react'
 import { snap } from '../../lib/motion'
+import { ScrollRow } from './ScrollRow'
 
 export interface FilterOption<T extends string> {
   value: T
@@ -18,7 +19,7 @@ interface FilterPillsProps<T extends string> {
 }
 
 /**
- * Horizontally scrolling single-choice pills (a `scroll-row`: set `--row-inset` in `className` to
+ * Horizontally scrolling single-choice pills (a `ScrollRow`: set `--row-inset` in `className` to
  * the surrounding card's padding). The highlight slides between pills and the active pill is
  * scrolled fully into view with the row's inset beside it, so it never hides at the edge on phones.
  */
@@ -45,7 +46,7 @@ export function FilterPills<T extends string>({ value, onChange, options, label,
   }, [value])
 
   return (
-    <div ref={rowRef} role="radiogroup" aria-label={label} className={`no-scrollbar scroll-row scroll-smooth ${className}`}>
+    <ScrollRow ref={rowRef} role="radiogroup" aria-label={label} className={className}>
       {options.map((option) => {
         const active = option.value === value
         return (
@@ -74,6 +75,6 @@ export function FilterPills<T extends string>({ value, onChange, options, label,
           </m.button>
         )
       })}
-    </div>
+    </ScrollRow>
   )
 }

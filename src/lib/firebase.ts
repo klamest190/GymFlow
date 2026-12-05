@@ -7,6 +7,7 @@ import {
   type Firestore,
 } from 'firebase/firestore'
 import { getLocale, onLocaleChange } from '../i18n/locale'
+import { initAppCheck } from './appCheck'
 
 const config = {
   apiKey: import.meta.env.VITE_FIREBASE_API_KEY,
@@ -28,6 +29,8 @@ export function getFirebase() {
   if (!isFirebaseConfigured) throw new Error('Firebase is not configured – fill in .env.local')
   if (!app) {
     app = initializeApp(config)
+    // Before the first Firestore request goes out; a no-op without a site key.
+    initAppCheck(app)
     // Offline-first: gyms often have poor reception, writes sync once the connection is back.
     db = initializeFirestore(app, {
       localCache: persistentLocalCache({ tabManager: persistentMultipleTabManager() }),

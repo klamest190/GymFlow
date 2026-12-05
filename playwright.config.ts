@@ -22,7 +22,14 @@ export default defineConfig({
     trace: 'retain-on-failure',
     screenshot: 'only-on-failure',
   },
-  projects: [{ name: 'phone', use: { browserName: 'chromium' } }],
+  projects: [
+    { name: 'phone', use: { browserName: 'chromium' } },
+    // The closest to the iOS app that runs on Windows and Linux: WebKit, the engine of WKWebView,
+    // with an iPhone's viewport, pixel ratio, touch and Safari user agent. It catches WebKit-only
+    // CSS, layout and touch bugs. It is not iOS: no native plugins (Capacitor.isNativePlatform()
+    // stays false), and env(safe-area-inset-*) is 0. The desktop spec brings its own laptop.
+    { name: 'iphone', use: { ...devices['iPhone 17 Pro'] }, testIgnore: 'desktop.spec.ts' },
+  ],
   webServer: {
     command: `npx vite build --outDir dist-e2e --emptyOutDir && npx vite preview --outDir dist-e2e --port ${PORT} --strictPort`,
     url: `http://localhost:${PORT}`,

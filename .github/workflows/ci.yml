@@ -36,8 +36,9 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
-      - run: npx playwright install --with-deps chromium
-      # Builds the app in demo mode and clicks through it on a simulated phone.
+      - run: npx playwright install --with-deps chromium webkit
+      # Builds the app in demo mode and clicks through it on a simulated phone: an Android phone in
+      # Chromium, then again an iPhone in WebKit (the `iphone` project).
       - run: npm run test:e2e
       - uses: actions/upload-artifact@v4
         if: failure()

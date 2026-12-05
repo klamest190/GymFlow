@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test'
+import { expect, test } from './fixtures.ts'
 import { addExercises, EMPTY_DAY, exerciseCard, openApp, signIn, skipTour } from './helpers.ts'
 
 // The core flow on the phone: sign in, take the tour, log sets, rest, and find everything again.

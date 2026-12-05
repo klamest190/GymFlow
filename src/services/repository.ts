@@ -13,6 +13,7 @@ import type {
 } from '../types/models'
 import { createFirestoreRepository } from './firestoreRepository'
 import { createLocalRepository } from './localRepository'
+import { noteFirestoreUsage, type UsageKind } from '../lib/usageGuard'
 
 export type Unsubscribe = () => void
 
@@ -91,12 +92,38 @@ const forUser = (userId: string) => (isGuestUid(userId) ? guest : primary)
  * The app's repository. Calls for the guest uid go to the guest's local store, everything else
  * to Firebase (or the demo store), so the screens need no guest branches for their data.
  */
-export const repository: GymflowRepository & {
+type AppRepository = GymflowRepository & {
   /** Starts (or resumes) the guest session on this device; its earlier data is kept. */
   startGuest(): void
   /** Ends the guest session and deletes its data from this device. */
   resetGuest(): void
-} = {
+}
+
+/** Which repository calls the usage guard counts, by name: data reads and writes, not auth. */
+function usageKind(method: string): UsageKind | null {
+  if (method.startsWith('subscribe')) return 'read'
+  if (/^(save|delete|record|complete|create|update|set)[A-Z]/.test(method)) return 'write'
+  return null
+}
+
+/**
+ * Counts every data call (lib/usageGuard.ts). At this level, not in the Firestore repository,
+ * so the demo store behind the E2E tests is counted the same way. A no-op in production.
+ */
+function withUsageGuard(target: AppRepository): AppRepository {
+  const guarded: Record<string, unknown> = { ...target }
+  for (const [name, value] of Object.entries(target)) {
+    const kind = usageKind(name)
+    if (!kind || typeof value !== 'function') continue
+    guarded[name] = (...args: unknown[]) => {
+      noteFirestoreUsage(kind, name)
+      return (value as (...a: unknown[]) => unknown).apply(target, args)
+    }
+  }
+  return guarded as unknown as AppRepository
+}
+
+const unguarded: AppRepository = {
   mode: primary.mode,
 
   startGuest: () => guest.startSession(createGuestProfile()),
@@ -161,3 +188,5 @@ export const repository: GymflowRepository & {
   saveBodyWeight: (userId, date, weightKg) => forUser(userId).saveBodyWeight(userId, date, weightKg),
   deleteBodyWeight: (userId, date) => forUser(userId).deleteBodyWeight(userId, date),
 }
+
+export const repository: AppRepository = withUsageGuard(unguarded)

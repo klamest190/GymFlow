@@ -1,4 +1,4 @@
-import { devices, expect, test } from '@playwright/test'
+import { devices, expect, test } from './fixtures.ts'
 import { EMPTY_DAY, openApp, signIn, skipTour } from './helpers.ts'
 
 // A laptop with a mouse: no touch to swipe a row of chips sideways.

@@ -28,6 +28,7 @@ export default defineConfig({
     url: `http://localhost:${PORT}`,
     reuseExistingServer: !process.env.CI,
     timeout: 120_000,
-    env: { VITE_FIREBASE_API_KEY: '', VITE_FIREBASE_APP_ID: '', VITE_FIREBASE_MEASUREMENT_ID: '' },
+    // The usage guard (src/lib/usageGuard.ts) is on in this build; e2e/fixtures.ts fails a test it trips.
+    env: { VITE_FIREBASE_API_KEY: '', VITE_FIREBASE_APP_ID: '', VITE_FIREBASE_MEASUREMENT_ID: '', VITE_FIRESTORE_GUARD: '1' },
   },
 })

@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test'
+import { expect, test } from './fixtures.ts'
 import { EMPTY_DAY, openApp, skipTour } from './helpers.ts'
 
 test('a guest can train with the free exercises, the rest stays locked', async ({ page }) => {

@@ -68,10 +68,15 @@ npm run build && npx cap sync ios
 
 ## 6. Store-Eintrag und Datenschutz-Angaben
 
-- [ ] Screenshots 6,9″ (1320 × 2868 px): Heute mit Sätzen, Satz-Modus mit Welle, Katalog mit 3D-Figur,
-  Statistik, Profil mit Level.
-- [ ] Beschreibung, Schlüsselwörter, **Support-URL**, **Datenschutz-URL**
-  `https://gym-flow-alpha-six.vercel.app/privacy.html`, Link zu den Nutzungsbedingungen in der Beschreibung.
+- [x] Screenshots 6,9″ (1320 × 2868 px), Deutsch und Englisch: `npm run screenshots` →
+  `docs/release/screenshots/` (Heute mit Sätzen, Satz-Modus, Übungen mit 3D-Figur, Statistik, Profil mit Level).
+  Nach Änderungen an der Oberfläche neu erzeugen.
+- [x] Texte (Name, Untertitel, Werbetext, Schlüsselwörter, Beschreibung, DE/EN) in
+  [store-listing.md](store-listing.md), Längen geprüft.
+- [x] **Support-URL** `https://gym-flow-alpha-six.vercel.app/support.html` (`public/support.html`).
+- [ ] Texte, Screenshots, Support-URL und **Datenschutz-URL**
+  `https://gym-flow-alpha-six.vercel.app/privacy.html` in App Store Connect eintragen; nach dem Push prüfen,
+  dass `/support.html` die Seite zeigt und nicht die App.
 - [ ] **App-Datenschutz** passend zum Manifest, nicht „keine Daten“ ankreuzen:
 
   | Daten | Zweck | Erhoben | Tracking |

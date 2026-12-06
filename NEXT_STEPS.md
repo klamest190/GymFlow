@@ -110,6 +110,10 @@ Seit 06.12. gibt es die vollständige, geordnete Liste bis zum Einreichen in
 [docs/release/launch-checklist.md](docs/release/launch-checklist.md). Ebenfalls 06.12.: Sentry eingebaut (aus ohne
 `VITE_SENTRY_DSN`), Name und E-Mail in den Rechtstexten; offen sind dort nur noch Straße und PLZ.
 
+Ebenfalls 06.12. (nachmittags): Store-Screenshots per Playwright (`npm run screenshots`, 6,9″, DE/EN nach
+`docs/release/screenshots/`), Store-Texte in `docs/release/store-listing.md`, Support-Seite `public/support.html`,
+iPhone-Tests auch als iPhone SE (`npm run test:iphone`, `npm run test:iphone:ui` zum Zuschauen).
+
 - [ ] **Rules deployen** (Selbst-Registrierung, `premium` nur vom Admin, Konto selbst löschen). Ohne Deploy scheitert jede Registrierung mit „Dafür fehlen dir die Berechtigungen“:
   ```bash
   npx firebase-tools deploy --only firestore:rules --project gymflow-917db

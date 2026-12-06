@@ -1,0 +1,102 @@
+# App-Store-Launch
+
+Eine geordnete Liste vom heutigen Stand bis „Zur Prüfung einreichen“, aufgebaut wie die
+Launch-Checkliste von journalapp. Von oben nach unten abarbeiten; die Reihenfolge folgt den
+Abhängigkeiten. Stand: 06.12.2026.
+
+## Erledigt
+
+- Native Hülle (Capacitor 8), Bundle-ID `com.karstenlamest.gymflow` auf iOS und Android gleich
+- App-Icon ohne Alphakanal, Splash, Deutsch und Englisch, `ITSAppUsesNonExemptEncryption = false`
+- Datenschutz-Manifest `ios/App/App/PrivacyInfo.xcprivacy` (E-Mail, Name, Konto-ID, Kaufhistorie,
+  Training, Körpergewicht, Absturzdaten; kein Tracking)
+- Selbst-Registrierung, weiche E-Mail-Bestätigung, Gast → Konto mit Datenübernahme
+- **Konto löschen in der App** (Richtlinie 5.1.1(v)): Profil → Konto → „Konto löschen“
+- Paywall mit Preis, Verlängerungshinweis, „Käufe wiederherstellen“ und Links zu Nutzungsbedingungen
+  und Datenschutz (Richtlinie 3.1.2), Premium aus der RevenueCat-Berechtigung (journalapp ADR 0005)
+- Kein Google-Login, also ist Sign in with Apple nicht nötig (Richtlinie 4.8)
+- Sentry eingebaut, aber aus, bis `VITE_SENTRY_DSN` gesetzt ist (`src/lib/crashReporting.ts`)
+- Rechtstexte mit Name und E-Mail des Anbieters; Datenschutzerklärung nennt Firebase, RevenueCat,
+  Vercel und Sentry
+
+## 1. Rechtliches 🔴
+
+- [ ] **Straße, Hausnummer und PLZ** in `public/privacy.html` und `public/terms.html` eintragen
+  (gelb markiert, je deutsch und englisch). Ein Impressum braucht eine ladungsfähige Anschrift (§ 5 DDG).
+- [ ] Nach dem Push prüfen, dass https://gym-flow-alpha-six.vercel.app/privacy.html und `/terms.html`
+  den Text zeigen und nicht die App.
+
+## 2. Backend
+
+- [ ] **Rules deployen**, sonst scheitert jede Registrierung:
+  `npx firebase-tools deploy --only firestore:rules --project gymflow-917db`
+- [ ] Firebase Console → Authentication → Einstellungen → Nutzeraktionen: „Registrierung“ und
+  „Löschen“ **an**.
+- [ ] E-Mail-Vorlagen „Adresse bestätigen“ und „Passwort zurücksetzen“ auf Deutsch prüfen.
+- [ ] Firebase Analytics im Web: `VITE_FIREBASE_MEASUREMENT_ID` in Vercel leeren (sonst braucht es
+  einen Einwilligungsdialog nach § 25 TDDDG).
+- [ ] App Check **nicht erzwingen**, solange die native App keinen nativen Anbieter hat.
+
+## 3. App Store Connect und Käufe
+
+- [ ] Apple Developer Program, **Paid Applications Agreement**, Bank- und Steuerdaten.
+- [ ] Prüfen, ob der Name „GymFlow“ im App Store frei ist; sonst einen Untertitel-Namen wählen
+  (z. B. „GymFlow – Kurzhantel-Training“).
+- [ ] Neue App: Bundle-ID `com.karstenlamest.gymflow`, Sprachen Deutsch (primär) und Englisch,
+  Kategorie **Health & Fitness**, Altersfreigabe 4+.
+- [ ] Produkte (Abos in einer Gruppe `Premium`, optional Lifetime als Non-Consumable).
+- [ ] RevenueCat: App, P8-Key, Berechtigung **`premium`**, Produkte, Offering als *Current*
+  (Pakete `$rc_monthly`, `$rc_annual`, `$rc_lifetime`); `VITE_REVENUECAT_IOS_KEY` (`appl_…`) in `.env.local`.
+- [ ] Sandbox-Tester anlegen.
+
+## 4. Xcode
+
+- [ ] Signing: Team setzen (im Projekt steht noch keins), automatisches Signing, Version 1.0, Build 1.
+- [ ] **iPad entscheiden:** Das Ziel ist für iPhone und iPad gebaut (`TARGETED_DEVICE_FAMILY = "1,2"`),
+  dann verlangt App Store Connect auch 13″-iPad-Screenshots und App Review testet auf dem iPad.
+  Entweder liefern oder 1.0 nur fürs iPhone (`TARGETED_DEVICE_FAMILY = "1"`).
+- [ ] Optional Sentry: Projekt auf sentry.io anlegen, `VITE_SENTRY_DSN` in `.env.local` und Vercel.
+
+## 5. Build und Upload
+
+```bash
+npm run build && npx cap sync ios
+```
+
+- [ ] Xcode → Schema **App**, Ziel **Any iOS Device (arm64)** → Product → **Archive** → Distribute App →
+  App Store Connect → Upload. Zuerst über **TestFlight** auf dem eigenen iPhone testen.
+
+## 6. Store-Eintrag und Datenschutz-Angaben
+
+- [ ] Screenshots 6,9″ (1320 × 2868 px): Heute mit Sätzen, Satz-Modus mit Welle, Katalog mit 3D-Figur,
+  Statistik, Profil mit Level.
+- [ ] Beschreibung, Schlüsselwörter, **Support-URL**, **Datenschutz-URL**
+  `https://gym-flow-alpha-six.vercel.app/privacy.html`, Link zu den Nutzungsbedingungen in der Beschreibung.
+- [ ] **App-Datenschutz** passend zum Manifest, nicht „keine Daten“ ankreuzen:
+
+  | Daten | Zweck | Erhoben | Tracking |
+  |---|---|---|---|
+  | E-Mail, Name, Nutzer-ID | Konto, Anmeldung | ja (Firebase Auth/Firestore) | nein |
+  | Fitness (Training) | App-Funktion | ja (Firestore) | nein |
+  | Gesundheit (Körpergewicht, freiwillig) | App-Funktion | ja (Firestore) | nein |
+  | Kaufhistorie | In-App-Käufe | ja (RevenueCat) | nein |
+  | Absturzdaten | Stabilität | nur mit Sentry-DSN | nein |
+
+## 7. Prüfung und Einreichen
+
+- [ ] Gerätetest: Ton am Pausenende (stumm, mit Musik), Bildschirm bleibt an, Pause nach Sperren
+  (siehe `NEXT_STEPS.md` → „Kernablauf auf dem iPhone prüfen“).
+- [ ] Live-Test: Registrieren, Bestätigungsmail, Gast-Daten übernehmen, Premium vom Admin, Konto
+  löschen (der Login muss auch in Authentication → Nutzer weg sein).
+- [ ] Ein Sandbox-Kauf und „Käufe wiederherstellen“ auf einem echten Gerät.
+- [ ] 🔴 **Demo-Konto** für App Review, Zugangsdaten in die Review-Notizen. Notiz: „Tap ‚Als Gast
+  ausprobieren‘ to explore without an account. Premium is tied to the account so it follows the user to
+  every device; the app is fully usable for free. Delete account: Profile → Account.“ (Registrierung vor
+  einem Kauf ist ein bekannter Ablehnungsgrund nach 5.1.1, deshalb die Begründung.)
+- [ ] Build wählen → **Zur Prüfung einreichen** (meist 24–48 h).
+
+## Später
+
+- Android (Google Play): `VITE_REVENUECAT_ANDROID_KEY`, Data-Safety-Formular, Konto-löschen-URL.
+- RevenueCat-Webhook (Blaze-Plan), damit in der App gekauftes Premium auch im Web gilt.
+- Native Abstürze (nicht nur JavaScript) bräuchte `@sentry/capacitor`.

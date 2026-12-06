@@ -8,9 +8,11 @@ import './index.css'
 import App from './App.tsx'
 import { AuthProvider } from './auth/AuthProvider'
 import { ToastProvider } from './components/ui/ToastProvider'
+import { captureError, initCrashReporting } from './lib/crashReporting'
 import { initNative } from './lib/native'
 import { initPwa } from './lib/pwa'
 
+void initCrashReporting()
 initPwa()
 initNative()
 
@@ -18,7 +20,11 @@ initNative()
 // components, and animations switch on once the features have arrived (a few ms later).
 const loadMotionFeatures = () => import('./lib/motionFeatures').then((module) => module.default)
 
-createRoot(document.getElementById('root')!).render(
+// Render crashes reach Sentry here (there is no error boundary); errors outside React are caught
+// by the SDK's own global handlers once it is on.
+createRoot(document.getElementById('root')!, {
+  onUncaughtError: (error, info) => captureError(error, { componentStack: info.componentStack }),
+}).render(
   <StrictMode>
     {/* `strict`: a full `motion.*` component would silently pull the whole engine back in. */}
     <LazyMotion features={loadMotionFeatures} strict>

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { isGuestUid } from '../data/guest'
+import { setCrashUser } from '../lib/crashReporting'
 import { resetStoreUser } from '../services/purchases'
 import { repository } from '../services/repository'
 import type { AuthState, AuthUser, SignUpInput, UserProfile } from '../types/models'
@@ -23,6 +24,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   useEffect(() => repository.onAuthChange(setAuthUser), [])
 
   const uid = authUser?.uid
+  useEffect(() => setCrashUser(uid ?? null), [uid])
   useEffect(() => {
     if (!uid) return
     return repository.subscribeProfile(

@@ -9,6 +9,8 @@
   - Collected, all linked to the account and only for the app's function: the login e-mail, the
     name the admin enters, the account id, the training log (fitness) and the body weight
     (health).
+  - Crash data, declared even while VITE_SENTRY_DSN is empty (declaring more is the harmless
+    direction): with a DSN, Sentry receives stack traces with the opaque account id.
   - Required-reason APIs: none in the app's own code (AppDelegate only). The Capacitor
     frameworks ship their own manifests.
 -->
@@ -85,6 +87,18 @@
 		<dict>
 			<key>NSPrivacyCollectedDataType</key>
 			<string>NSPrivacyCollectedDataTypeHealth</string>
+			<key>NSPrivacyCollectedDataTypeLinked</key>
+			<true/>
+			<key>NSPrivacyCollectedDataTypeTracking</key>
+			<false/>
+			<key>NSPrivacyCollectedDataTypePurposes</key>
+			<array>
+				<string>NSPrivacyCollectedDataTypePurposeAppFunctionality</string>
+			</array>
+		</dict>
+		<dict>
+			<key>NSPrivacyCollectedDataType</key>
+			<string>NSPrivacyCollectedDataTypeCrashData</string>
 			<key>NSPrivacyCollectedDataTypeLinked</key>
 			<true/>
 			<key>NSPrivacyCollectedDataTypeTracking</key>

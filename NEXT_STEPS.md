@@ -106,11 +106,15 @@ Aus dem Design-Review vom 01.12. (Schritte 1 bis 3 und „Nachttraining“ sind 
 
 ## Offen: Freemium live schalten (Stand 05.12.)
 
+Seit 06.12. gibt es die vollständige, geordnete Liste bis zum Einreichen in
+[docs/release/launch-checklist.md](docs/release/launch-checklist.md). Ebenfalls 06.12.: Sentry eingebaut (aus ohne
+`VITE_SENTRY_DSN`), Name und E-Mail in den Rechtstexten; offen sind dort nur noch Straße und PLZ.
+
 - [ ] **Rules deployen** (Selbst-Registrierung, `premium` nur vom Admin, Konto selbst löschen). Ohne Deploy scheitert jede Registrierung mit „Dafür fehlen dir die Berechtigungen“:
   ```bash
   npx firebase-tools deploy --only firestore:rules --project gymflow-917db
   ```
-- [ ] **Platzhalter in `public/privacy.html` und `public/terms.html` ausfüllen** (Name, Anschrift, Kontakt-E-Mail; gelb markiert).
+- [ ] **Straße und PLZ in `public/privacy.html` und `public/terms.html` eintragen** (gelb markiert; Name und E-Mail stehen seit 06.12. drin).
 - [ ] **Firebase Console → Authentication → Einstellungen → Nutzeraktionen:** „Registrierung (Erstellen) aktivieren“ und „Löschen aktivieren“ müssen **an** sein.
 - [ ] **E-Mail-Vorlage „Adresse bestätigen“** (Authentication → Vorlagen) auf Deutsch prüfen.
 - [ ] **Firebase Analytics im Web:** braucht in Deutschland eine Einwilligung (§ 25 TDDDG). Entweder `VITE_FIREBASE_MEASUREMENT_ID` in Vercel leeren (empfohlen, dann ist Analytics aus) oder später einen Einwilligungsdialog bauen.

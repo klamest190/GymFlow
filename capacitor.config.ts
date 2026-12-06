@@ -20,6 +20,11 @@ const config: CapacitorConfig = {
     backgroundColor: BACKGROUND,
   },
   plugins: {
+    // Capacitor's own system-bar handling. Left at DEFAULT it follows the system theme and, on a light
+    // Android, paints dark icons over the dark header, overriding StatusBar.style below.
+    SystemBars: {
+      style: 'DARK',
+    },
     SplashScreen: {
       launchShowDuration: 1200,
       launchAutoHide: true,

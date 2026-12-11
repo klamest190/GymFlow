@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { day, entry, log } from '../test/fixtures'
-import { activeWeekStreak, daysSinceLastWorkout, exerciseProgress, formatCompact, heatmapGrid, muscleDistribution, percentChange, summarize, trainedExercises, weeklySeries } from './stats'
+import { activeWeekStreak, daysSinceLastWorkout, dominantRegion, exerciseProgress, formatCompact, heatmapGrid, muscleDistribution, percentChange, regionSplit, summarize, trainedExercises, weeklySeries } from './stats'
 import { computeTotals } from './workoutMath'
 
 describe('computeTotals', () => {
@@ -54,6 +54,39 @@ describe('weekly views', () => {
   it('knows the days since the last workout', () => {
     expect(daysSinceLastWorkout(logs, '2026-10-24')).toBe(4)
     expect(daysSinceLastWorkout([], '2026-10-24')).toBeNull()
+  })
+})
+
+describe('regions', () => {
+  const mixed = log('2026-10-20', [
+    entry('bench', 3, 10, 40),
+    entry('rows', 2, 12, 30, { primary: 'back' }),
+    entry('squat', 4, 8, 60, { primary: 'quads' }),
+  ])
+
+  it('splits every metric by region, and the parts add up to the totals', () => {
+    const split = regionSplit([mixed], '2026-10-19', '2026-10-25')
+    expect(split.push).toEqual({ sets: 3, reps: 30, volumeKg: 1200 })
+    expect(split.pull).toEqual({ sets: 2, reps: 24, volumeKg: 720 })
+    expect(split.legs).toEqual({ sets: 4, reps: 32, volumeKg: 1920 })
+    expect(split.core).toEqual({ sets: 0, reps: 0, volumeKg: 0 })
+    const sum = (key: 'sets' | 'reps' | 'volumeKg') => Object.values(split).reduce((total, part) => total + part[key], 0)
+    expect({ sets: sum('sets'), reps: sum('reps'), volumeKg: sum('volumeKg') }).toMatchObject({
+      sets: mixed.totals.sets,
+      reps: mixed.totals.reps,
+      volumeKg: mixed.totals.volumeKg,
+    })
+  })
+
+  it('carries the split on each weekly point', () => {
+    const series = weeklySeries([mixed], '2026-10-24', 2)
+    expect(series[1].regions.legs.sets).toBe(4)
+    expect(series[0].regions.push.sets).toBe(0)
+  })
+
+  it('names the region with the most sets of a day, none for a day without sets', () => {
+    expect(dominantRegion(mixed)).toBe('legs')
+    expect(dominantRegion(log('2026-10-21', [entry('bench', 0, 10)]))).toBeNull()
   })
 })
 

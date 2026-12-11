@@ -1,7 +1,7 @@
 import { m } from 'framer-motion'
 import { useState } from 'react'
 import { SegmentedControl } from '../../components/ui/SegmentedControl'
-import { MUSCLE_GROUP_TINTS } from '../../data/muscleGroups'
+import { MUSCLE_GROUP_TINTS, MUSCLE_REGION } from '../../data/muscleGroups'
 import { useT, type Messages } from '../../i18n'
 import { formatNumber } from '../../i18n/format'
 import { addDays, todayKey } from '../../lib/dates'
@@ -17,7 +17,8 @@ type Scope = 'primary' | 'all'
 
 /**
  * Sets per muscle group as sorted horizontal bars. Up to twelve groups is too many for a
- * categorical palette, so all bars share the accent and identity comes from the labels.
+ * categorical palette, so each bar wears its body region's plate color (the same four as the
+ * weekly columns and the dot beside the label); the label names the muscle.
  */
 export function MuscleDistribution({ logs, className }: { logs: WorkoutLog[]; className?: string }) {
   const theme = useChartTheme()
@@ -47,7 +48,7 @@ export function MuscleDistribution({ logs, className }: { logs: WorkoutLog[]; cl
               <span className="h-2.5 overflow-hidden rounded-full bg-sunken">
                 <m.span
                   className="block h-full rounded-full"
-                  style={{ backgroundColor: theme.accent }}
+                  style={{ backgroundColor: theme.regions[MUSCLE_REGION[row.muscle]] }}
                   initial={{ width: 0 }}
                   animate={{ width: `${(row.sets / max) * 100}%` }}
                   transition={settle}

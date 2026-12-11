@@ -1,6 +1,7 @@
 import { AnimatePresence, animate, m, useReducedMotion, type AnimationPlaybackControls } from 'framer-motion'
 import { Pause, Play, Rotate3d } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
+import { MUSCLE_REGION, REGION_WASHES } from '../../data/muscleGroups'
 import { useT } from '../../i18n'
 import type { Exercise } from '../../types/models'
 import { ExerciseAnimation } from './animation/ExerciseAnimation'
@@ -49,7 +50,8 @@ export function AnimationStage({ exercise, className = '' }: { exercise: Exercis
   }
 
   return (
-    <div className={`relative overflow-hidden rounded-3xl bg-sunken ${className}`}>
+    // The stage wears the region wash of the catalog card it was opened from.
+    <div className={`relative overflow-hidden rounded-3xl ${REGION_WASHES[MUSCLE_REGION[exercise.primaryMuscle]]} ${className}`}>
       <div className="relative flex justify-center px-4 pt-3">
         <div role="group" aria-label={t.exercises.viewAngle} className="flex rounded-full bg-surface-solid/70 p-0.5 text-[12px] font-semibold shadow-soft">
           {views.map((view) => {

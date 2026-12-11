@@ -8,7 +8,7 @@ import { Loadable } from '../../components/ui/Loadable'
 import { useToast } from '../../components/ui/toastContext'
 import { getExercise } from '../../data/exercises'
 import { FREE_EXERCISE_IDS } from '../../data/guest'
-import { MUSCLE_GROUP_TINTS, REGION_TINTS } from '../../data/muscleGroups'
+import { MUSCLE_GROUP_TINTS, MUSCLE_REGION, REGION_TINTS, REGION_WASHES } from '../../data/muscleGroups'
 import { useT, type Messages } from '../../i18n'
 import { EXERCISE_HISTORY_DAYS, FILTERABLE_MUSCLES, useExercises, type MuscleFilter } from '../../hooks/useExercises'
 import { groupByRegion } from '../../lib/catalogSections'
@@ -209,7 +209,9 @@ function ExerciseCard({
         aria-label={locked ? t.exercises.lockedInGuestMode(exercise.name) : undefined}
         className="glass flex h-full w-full flex-col rounded-3xl p-2 text-left transition-colors duration-150 hover:border-fg/25 active:bg-sunken"
       >
-        <span className="relative block aspect-[5/4] w-full overflow-hidden rounded-2xl bg-sunken">
+        {/* The figure stands on a wash of its body region's plate color (2026-12-11; grey before),
+            so a row of cards shows which part of the body each exercise works before a word is read. */}
+        <span className={`relative block aspect-[5/4] w-full overflow-hidden rounded-2xl ${locked ? 'bg-sunken' : REGION_WASHES[MUSCLE_REGION[exercise.primaryMuscle]]}`}>
           {exercise.id in EXERCISE_ANIMATIONS && (
             <span className={`block size-full ${locked ? 'opacity-30' : ''}`}>
               <ExerciseAnimation exerciseId={exercise.id} playing={active} compact label={t.tracker.demonstration(exercise.name)} />

@@ -143,6 +143,9 @@ export function ExerciseEntryCard({ entry, exercise, previous, fallback, onChang
         }}
         className="glass relative touch-pan-y rounded-3xl p-4 sm:p-5"
       >
+        {/* A tab in the body region's plate color on the top edge (2026-12-11): the day's cards
+            read as push, pull, core and legs at a glance, as the day summary's bar splits them. */}
+        <span aria-hidden className={`absolute left-5 top-0 h-1.5 w-14 rounded-b-full ${MUSCLE_GROUP_TINTS[entry.primaryMuscle]}`} />
         <header className="flex items-start gap-2">
           <div className="min-w-0 flex-1">
             <h3 className="headline truncate text-[25px]">{exerciseName(entry.exerciseId, entry.exerciseName)}</h3>

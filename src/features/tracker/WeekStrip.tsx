@@ -3,20 +3,21 @@ import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { useState, type ReactNode } from 'react'
 import { addDays, dayOfMonth, formatFullDate, formatMonth, formatWeekday, todayKey, weekDays } from '../../lib/dates'
 import { settle, snap } from '../../lib/motion'
+import { REGION_TINTS, type BodyRegion } from '../../data/muscleGroups'
 import { useT } from '../../i18n'
 import type { DateKey } from '../../types/models'
 
 interface WeekStripProps {
   selected: DateKey
   onSelect: (date: DateKey) => void
-  /** Dates in the visible week that already have a workout. */
-  activeDates: Set<DateKey>
+  /** Dates in the visible week that have a workout, with the body region trained most that day. */
+  trainedRegions: ReadonlyMap<DateKey, BodyRegion>
 }
 
 const SWIPE_THRESHOLD = 60
 
 /** Seven-day picker. Swipe horizontally (or use the chevrons) to move between weeks. */
-export function WeekStrip({ selected, onSelect, activeDates }: WeekStripProps) {
+export function WeekStrip({ selected, onSelect, trainedRegions }: WeekStripProps) {
   const [direction, setDirection] = useState<1 | -1>(1)
   const t = useT()
   const today = todayKey()
@@ -74,7 +75,8 @@ export function WeekStrip({ selected, onSelect, activeDates }: WeekStripProps) {
               const isSelected = day === selected
               const isToday = day === today
               const isFuture = day > today
-              const hasWorkout = activeDates.has(day)
+              const region = trainedRegions.get(day)
+              const hasWorkout = region !== undefined
               return (
                 <button
                   key={day}
@@ -96,8 +98,10 @@ export function WeekStrip({ selected, onSelect, activeDates }: WeekStripProps) {
                     {isToday ? t.common.today : formatWeekday(day)}
                   </span>
                   <span className="numeral relative text-[25px] leading-none">{dayOfMonth(day)}</span>
-                  {/* Training days: a plate-yellow bar, like a collar on the bar. */}
-                  <span className={`relative h-[3px] w-5 rounded-full ${hasWorkout ? (isSelected ? 'bg-accent dark:bg-accent-ink' : 'bg-accent-mark') : 'bg-transparent'}`} />
+                  {/* Training days: a bar in the plate color of the region trained most that day
+                      (2026-12-11; plate yellow for every day before), so a week shows its split —
+                      push Monday, legs Wednesday — before a day is opened. */}
+                  <span className={`relative h-1 w-6 rounded-full ${region ? REGION_TINTS[region] : 'bg-transparent'}`} />
                 </button>
               )
             })}

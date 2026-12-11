@@ -1,3 +1,4 @@
+import type { BodyRegion } from '../../data/muscleGroups'
 import { useTheme } from '../../hooks/useUi'
 
 /**
@@ -19,6 +20,12 @@ const LIGHT = {
   cursor: 'rgba(28, 31, 34, 0.08)',
   /** Sequential ramp for the heatmap, level 0 (no training) → 4. */
   heat: ['rgba(28, 31, 34, 0.08)', '#f3e3a0', '#e2c04a', '#b08900', '#6e5500'],
+  /**
+   * The body-region plate colors (index.css → --region-*), for the stacked weekly columns and the
+   * muscle bars. Validated as a categorical set in this order (dataviz checker, 2026-12-11):
+   * adjacent CVD ΔE ≥ 10.9, ≥ 3:1 on the surface, in both themes.
+   */
+  regions: { push: '#c8322b', pull: '#2f6cc4', core: '#b08900', legs: '#1e7f5c' } as Record<BodyRegion, string>,
 }
 
 const DARK: typeof LIGHT = {
@@ -30,6 +37,7 @@ const DARK: typeof LIGHT = {
   axis: '#8b95aa',
   cursor: 'rgba(255, 255, 255, 0.06)',
   heat: ['rgba(255, 255, 255, 0.07)', '#4a3e12', '#7a6414', '#b89300', '#f2c200'],
+  regions: { push: '#e0574d', pull: '#4a86de', core: '#b38c00', legs: '#1f9480' },
 }
 
 export type ChartTheme = typeof LIGHT

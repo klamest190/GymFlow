@@ -19,6 +19,18 @@ export const REGION_TINTS: Record<BodyRegion, string> = {
   legs: 'bg-region-legs',
 }
 
+/**
+ * A light wash of the region's color, for the stage an exercise figure stands on (catalog cards).
+ * Stronger at night: on the navy surface 10 % disappears. Written out in full: Tailwind only
+ * generates classes it finds as whole words in the source.
+ */
+export const REGION_WASHES: Record<BodyRegion, string> = {
+  push: 'bg-region-push/10 dark:bg-region-push/22',
+  pull: 'bg-region-pull/10 dark:bg-region-pull/22',
+  core: 'bg-region-core/12 dark:bg-region-core/22',
+  legs: 'bg-region-legs/10 dark:bg-region-legs/22',
+}
+
 export const MUSCLE_REGION: Record<MuscleGroup, BodyRegion> = {
   chest: 'push',
   shoulders: 'push',

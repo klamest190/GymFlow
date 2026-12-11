@@ -11,7 +11,7 @@ import { settle, snap } from '../../lib/motion'
 import { relativeDayLabel, todayKey, weekDays } from '../../lib/dates'
 import { buildExerciseHistory } from '../../lib/exerciseHistory'
 import { lastSessionBefore, nextPlannedSet } from '../../lib/plannedSet'
-import { trainingDays } from '../../lib/stats'
+import { dominantRegion, trainingDays } from '../../lib/stats'
 import { createEntry, NEW_ENTRY_REPS, newSetValues, startWeightKg } from '../../lib/workoutMath'
 import type { DateKey, Exercise, WorkoutEntry, WorkoutTemplate } from '../../types/models'
 import { useGamification } from '../gamification/gamificationContext'
@@ -54,7 +54,13 @@ export function DailyTracker() {
   const restTimer = useRestTimer()
   const isToday = date === todayKey()
 
-  const activeDates = useMemo(() => new Set(trainingDays(logs).map((log) => log.date)), [logs])
+  const trainedRegions = useMemo(
+    () => new Map(trainingDays(logs).flatMap((log) => {
+      const region = dominantRegion(log)
+      return region ? [[log.date, region] as const] : []
+    })),
+    [logs],
+  )
   const addedIds = useMemo(() => new Set(entries.map((entry) => entry.exerciseId)), [entries])
   // "Letztes Mal" per exercise; the whole history is loaded once by the gamification provider.
   const history = useMemo(() => buildExerciseHistory(gamification?.logs ?? []), [gamification?.logs])
@@ -119,7 +125,7 @@ export function DailyTracker() {
       <WeeklyRecapCard />
 
       <div className="mt-5 lg:mt-8">
-        <WeekStrip selected={date} onSelect={setDate} activeDates={activeDates} />
+        <WeekStrip selected={date} onSelect={setDate} trainedRegions={trainedRegions} />
       </div>
 
       {/* grid-cols-1 = minmax(0, 1fr): an implicit column grows to its widest content, and on a

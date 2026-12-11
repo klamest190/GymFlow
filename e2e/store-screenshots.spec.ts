@@ -124,7 +124,8 @@ for (const locale of ['de', 'en'] as const) {
     await nav.getByRole('button', { name: t.stats }).click()
     // Recharts draws its bars with a JavaScript animation, which `animations: 'disabled'` misses.
     await page.waitForTimeout(3_000)
-    await expect(page.locator('.recharts-bar-rectangle').first()).toBeVisible()
+    // Columns are stacked by body region; a region without sets in a week is an empty, hidden segment.
+    await expect(page.locator('.recharts-bar-rectangle path').first()).toBeVisible()
     await page.waitForTimeout(1_000)
     await shoot(page, locale, '04-statistics')
 

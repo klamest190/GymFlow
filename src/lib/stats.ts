@@ -1,6 +1,8 @@
 import { formatNumber } from '../i18n/format'
+import { BODY_REGIONS, MUSCLE_REGION, type BodyRegion } from '../data/muscleGroups'
 import type { DateKey, MuscleGroup, WorkoutLog, WorkoutTotals } from '../types/models'
 import { addDays, daysBetween, startOfWeek } from './dates'
+import { setLoadKg } from './workoutMath'
 
 /** The measure a chart plots. Volume = reps × kg (bodyweight sets count 0). Names: `messages().stats.metrics`. */
 export type Metric = 'reps' | 'sets' | 'volumeKg'
@@ -48,9 +50,39 @@ export function percentChange(current: number, previous: number): number | null 
   return Math.round(((current - previous) / previous) * 100)
 }
 
+/** Each metric split by the body region of the exercise's primary muscle. */
+export type RegionSplit = Record<BodyRegion, Record<Metric, number>>
+
+/** Sums the logs with `from <= date <= to` per body region; the regions add up to `summarize`. */
+export function regionSplit(logs: WorkoutLog[], from: DateKey, to: DateKey): RegionSplit {
+  const split = Object.fromEntries(BODY_REGIONS.map((region) => [region, { sets: 0, reps: 0, volumeKg: 0 }])) as RegionSplit
+  for (const log of logs) {
+    if (log.date < from || log.date > to) continue
+    for (const entry of log.entries) {
+      const part = split[MUSCLE_REGION[entry.primaryMuscle]]
+      for (const set of entry.sets) {
+        part.sets += 1
+        part.reps += set.reps
+        part.volumeKg += set.reps * setLoadKg(entry, set)
+      }
+    }
+  }
+  return split
+}
+
+/** The region with the most sets on a day (ties: the earlier in `BODY_REGIONS`), or null without sets. */
+export function dominantRegion(log: WorkoutLog): BodyRegion | null {
+  const split = regionSplit([log], log.date, log.date)
+  let best: BodyRegion | null = null
+  for (const region of BODY_REGIONS) if (split[region].sets > (best ? split[best].sets : 0)) best = region
+  return best
+}
+
 export interface WeekPoint extends PeriodSummary {
   weekStart: DateKey
   isCurrent: boolean
+  /** The week's totals per body region, for the stacked columns. */
+  regions: RegionSplit
   /** The full week before, for "vs. Vorwoche" in tooltips. */
   previous: PeriodSummary
 }
@@ -61,7 +93,13 @@ export function weeklySeries(logs: WorkoutLog[], today: DateKey, weeks: number):
   const weekSummary = (weekStart: DateKey) => summarize(logs, weekStart, addDays(weekStart, 6))
   return Array.from({ length: weeks }, (_, index) => {
     const weekStart = addDays(currentWeek, (index - weeks + 1) * 7)
-    return { weekStart, isCurrent: weekStart === currentWeek, ...weekSummary(weekStart), previous: weekSummary(addDays(weekStart, -7)) }
+    return {
+      weekStart,
+      isCurrent: weekStart === currentWeek,
+      ...weekSummary(weekStart),
+      regions: regionSplit(logs, weekStart, addDays(weekStart, 6)),
+      previous: weekSummary(addDays(weekStart, -7)),
+    }
   })
 }
 

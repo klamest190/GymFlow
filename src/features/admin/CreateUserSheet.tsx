@@ -187,6 +187,9 @@ export function CreateUserSheet({ open, onClose }: { open: boolean; onClose: () 
               placeholder={a.emailPlaceholder}
               inputMode="email"
               autoComplete="off"
+              autoCapitalize="none"
+              autoCorrect="off"
+              spellCheck={false}
               className={inputClass}
             />
           </Field>
@@ -208,6 +211,9 @@ export function CreateUserSheet({ open, onClose }: { open: boolean; onClose: () 
             <div className="flex items-center gap-1 rounded-2xl bg-sunken pr-1.5 ring-fg/40 focus-within:ring-2">
               <input
                 type={showPassword ? 'text' : 'password'}
+                autoCapitalize="none"
+                autoCorrect="off"
+                spellCheck={false}
                 value={draft.password}
                 onChange={(event) => patch({ password: event.target.value })}
                 autoComplete="new-password"

@@ -154,6 +154,9 @@ function LoginForm({ login, onLoginChange, onForgot }: { login: string; onLoginC
         <Field icon={Lock} label={t.auth.password}>
           <input
             type={showPassword ? 'text' : 'password'}
+            autoCapitalize="none"
+            autoCorrect="off"
+            spellCheck={false}
             value={password}
             onChange={(event) => setPassword(event.target.value)}
             autoComplete="current-password"
@@ -276,6 +279,9 @@ function SignUpForm({ onBack }: { onBack: () => void }) {
         <Field icon={Lock} label={t.auth.newPassword}>
           <input
             type={showPassword ? 'text' : 'password'}
+            autoCapitalize="none"
+            autoCorrect="off"
+            spellCheck={false}
             value={password}
             onChange={(event) => setPassword(event.target.value)}
             autoComplete="new-password"

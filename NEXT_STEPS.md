@@ -114,7 +114,7 @@ Ebenfalls 06.12. (nachmittags): Store-Screenshots per Playwright (`npm run scree
 `docs/release/screenshots/`), Store-Texte in `docs/release/store-listing.md`, Support-Seite `public/support.html`,
 iPhone-Tests auch als iPhone SE (`npm run test:iphone`, `npm run test:iphone:ui` zum Zuschauen).
 
-- [ ] **Rules deployen** (Selbst-Registrierung, `premium` nur vom Admin, Konto selbst löschen). Ohne Deploy scheitert jede Registrierung mit „Dafür fehlen dir die Berechtigungen“:
+- [x] **Rules deployt am 11.12.2026** (Selbst-Registrierung, `premium` nur vom Admin, Konto selbst löschen). Ohne Deploy scheitert jede Registrierung mit „Dafür fehlen dir die Berechtigungen“:
   ```bash
   npx firebase-tools deploy --only firestore:rules --project gymflow-917db
   ```

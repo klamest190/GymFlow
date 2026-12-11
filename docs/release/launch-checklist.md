@@ -23,12 +23,13 @@ Abhängigkeiten. Stand: 06.12.2026.
 
 - [ ] **Straße, Hausnummer und PLZ** in `public/privacy.html` und `public/terms.html` eintragen
   (gelb markiert, je deutsch und englisch). Ein Impressum braucht eine ladungsfähige Anschrift (§ 5 DDG).
-- [ ] Nach dem Push prüfen, dass https://gym-flow-alpha-six.vercel.app/privacy.html und `/terms.html`
-  den Text zeigen und nicht die App.
+- [x] https://gym-flow-alpha-six.vercel.app/privacy.html, `/terms.html` und `/support.html` zeigen die
+  statischen Seiten, nicht die App (geprüft 11.12.). Nach dem Eintragen der Adresse erneut prüfen.
 
 ## 2. Backend
 
-- [ ] **Rules deployen**, sonst scheitert jede Registrierung:
+- [x] **Rules deployt** am 11.12.2026 nach 132 grünen Emulator-Tests (Registrierung, Premium-Sperre,
+  Konto löschen). Bei Änderungen erneut:
   `npx firebase-tools deploy --only firestore:rules --project gymflow-917db`
 - [ ] Firebase Console → Authentication → Einstellungen → Nutzeraktionen: „Registrierung“ und
   „Löschen“ **an**.
@@ -51,10 +52,10 @@ Abhängigkeiten. Stand: 06.12.2026.
 
 ## 4. Xcode
 
-- [ ] Signing: Team setzen (im Projekt steht noch keins), automatisches Signing, Version 1.0, Build 1.
-- [ ] **iPad entscheiden:** Das Ziel ist für iPhone und iPad gebaut (`TARGETED_DEVICE_FAMILY = "1,2"`),
-  dann verlangt App Store Connect auch 13″-iPad-Screenshots und App Review testet auf dem iPad.
-  Entweder liefern oder 1.0 nur fürs iPhone (`TARGETED_DEVICE_FAMILY = "1"`).
+- [ ] Signing: automatisch, Version 1.0, Build 1. Seit 11.12. steht das Team `DN7TDCWFA9` im Projekt;
+  das ist das kostenlose Personal Team, nach dem Beitritt zum Developer Program durch die neue Team-ID ersetzen.
+- [x] **iPad entschieden (11.12.): 1.0 nur fürs iPhone** (`TARGETED_DEVICE_FAMILY = 1`), also keine
+  iPad-Screenshots und keine Prüfung auf dem iPad.
 - [ ] Optional Sentry: Projekt auf sentry.io anlegen, `VITE_SENTRY_DSN` in `.env.local` und Vercel.
 
 ## 5. Build und Upload

@@ -122,8 +122,12 @@ function TabBar({ tab, onTabChange }: Omit<AppShellProps, 'children'>) {
   const { isAdmin, isGuest } = useSession()
   const t = useT()
   return (
-    <nav className="fixed inset-x-0 bottom-0 z-40 border-t border-line bg-surface-solid pb-[env(safe-area-inset-bottom)] lg:hidden">
-      <div className="mx-auto flex max-w-md items-stretch justify-between px-2">
+    // A floating bar above the page's foot (11.12.2026) instead of a band with a rule on top — the
+    // shape SentiaFlow's bar has, in GymFlow's steel. The active tab is a graphite capsule behind its
+    // icon: graphite means "selected" here, like the chosen day and segment. The yellow strip it
+    // replaces spent the one accent on where you are rather than on what to do.
+    <nav className="fixed inset-x-0 bottom-0 z-40 px-3 pb-[max(env(safe-area-inset-bottom),0.75rem)] lg:hidden">
+      <div className="mx-auto flex h-16 max-w-md items-stretch justify-between rounded-full border border-line bg-surface-solid px-2 shadow-float">
         {tabsFor(isAdmin).map(({ id, icon: Icon }) => {
           const active = id === tab
           return (
@@ -131,22 +135,18 @@ function TabBar({ tab, onTabChange }: Omit<AppShellProps, 'children'>) {
               key={id}
               type="button"
               onClick={() => onTabChange(id)}
-              className={`relative flex h-16 flex-1 flex-col items-center justify-center gap-1 text-[11px] font-semibold transition-colors ${
+              className={`relative flex flex-1 flex-col items-center justify-center gap-0.5 text-[11px] font-semibold transition-colors ${
                 active ? 'text-fg' : 'text-muted'
               }`}
               aria-current={active ? 'page' : undefined}
             >
-              {active && (
-                <m.span
-                  layoutId="tabbar-active"
-                  className="absolute inset-x-4 top-0 h-[3px] rounded-b-full bg-accent"
-                  transition={snap}
-                />
-              )}
-              <m.span whileTap={{ scale: 0.85 }} className="relative">
-                <Icon className="size-[22px]" strokeWidth={active ? 2.5 : 2} />
+              <m.span whileTap={{ scale: 0.85 }} className="relative grid h-8 w-14 place-items-center">
+                {active && (
+                  <m.span layoutId="tabbar-active" className="absolute inset-0 rounded-full bg-fg" transition={snap} />
+                )}
+                <Icon className={`relative size-[22px] transition-colors ${active ? 'text-bg' : ''}`} strokeWidth={active ? 2.5 : 2} />
                 {isGuest && id === 'stats' && (
-                  <span className="absolute -right-2 -top-1 grid size-4 place-items-center rounded-full bg-surface-solid" aria-label={t.shell.locked}>
+                  <span className="absolute -top-1 right-1.5 grid size-4 place-items-center rounded-full bg-surface-solid" aria-label={t.shell.locked}>
                     <Lock className="size-2.5" strokeWidth={3} />
                   </span>
                 )}

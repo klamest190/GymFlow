@@ -122,7 +122,9 @@ export function DailyTracker() {
         <WeekStrip selected={date} onSelect={setDate} activeDates={activeDates} />
       </div>
 
-      <div className="mt-4 grid gap-4 lg:mt-6 lg:grid-cols-[minmax(0,1fr)_380px] lg:gap-6">
+      {/* grid-cols-1 = minmax(0, 1fr): an implicit column grows to its widest content, and on a
+          402 px iPhone the list column came out 443 px wide, its cards running off the right edge. */}
+      <div className="mt-4 grid grid-cols-1 gap-4 lg:mt-6 lg:grid-cols-[minmax(0,1fr)_380px] lg:gap-6">
         <div className="space-y-4 lg:col-start-1 lg:row-start-1">
           <div className="flex items-center justify-between px-1 pt-2">
             <h2 className="headline text-[31px]">

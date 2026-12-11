@@ -36,7 +36,7 @@ export function RestTimerBar() {
           transition={settle}
           aria-label={t.tracker.rest}
           style={{ height: REST_BAR_HEIGHT }}
-          className="fixed inset-x-0 bottom-[calc(env(safe-area-inset-bottom)+64px)] z-40 overflow-hidden border-t border-line bg-surface-solid lg:inset-x-auto lg:bottom-6 lg:right-6 lg:w-95 lg:rounded-3xl lg:border lg:shadow-float"
+          className="fixed inset-x-3 bottom-[calc(max(env(safe-area-inset-bottom),0.75rem)+72px)] z-40 mx-auto max-w-md overflow-hidden rounded-3xl border border-line bg-surface-solid shadow-float lg:inset-x-auto lg:bottom-6 lg:right-6 lg:w-95"
         >
           {/* Progress fills with the rest: plate yellow means progress. */}
           <span className="absolute inset-x-0 top-0 h-1 bg-sunken" aria-hidden>

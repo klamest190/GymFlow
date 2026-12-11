@@ -9,8 +9,13 @@ import type { MuscleGroup, WorkoutEntry } from '../../types/models'
 
 
 /**
- * Day totals as stamped figures straight on the page, plus the split by body region. For today
- * also the XP the day will earn once it's over (`pendingXP`).
+ * Day totals as stamped figures, plus the split by body region. For today also the XP the day will
+ * earn once it's over (`pendingXP`).
+ *
+ * Since 11.12.2026 the one card that carries "Heute": the volume as the big figure, sets and reps
+ * beside it. Straight on the starry page the figures, the bar and the week strip above them read
+ * as loose parts; as one surface they are the screen's focal point, the way SentiaFlow's mood
+ * card is on its statistics.
  */
 export function DaySummary({ entries, pendingXP = 0 }: { entries: WorkoutEntry[]; pendingXP?: number }) {
   const t = useT()
@@ -26,21 +31,28 @@ export function DaySummary({ entries, pendingXP = 0 }: { entries: WorkoutEntry[]
   const stats = [
     { label: t.tracker.sets, value: totals.sets },
     { label: t.tracker.reps, value: totals.reps },
-    { label: t.tracker.volume, value: totals.volumeKg },
   ]
 
   return (
-    <section className="px-1" aria-label={t.tracker.daySummary}>
+    <section className="glass rounded-3xl p-5" aria-label={t.tracker.daySummary}>
       <h2 className="hidden text-[14px] font-semibold text-muted lg:mb-3 lg:block">{t.tracker.daySummary}</h2>
-      <dl className="flex flex-wrap gap-x-7 gap-y-3">
-        {stats.map(({ label, value }) => (
-          <div key={label} className="flex flex-col-reverse">
-            <dt className="mt-1 text-[13px] font-medium text-muted">{label}</dt>
-            <dd>
-              <AnimatedNumber value={value} compact className="numeral block text-[39px] leading-none" />
-            </dd>
-          </div>
-        ))}
+      <dl className="flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
+        <div className="flex flex-col-reverse">
+          <dt className="mt-1 text-[13px] font-medium text-muted">{t.tracker.volume}</dt>
+          <dd>
+            <AnimatedNumber value={totals.volumeKg} compact className="numeral block text-[64px] leading-[0.9]" />
+          </dd>
+        </div>
+        <div className="flex gap-x-6">
+          {stats.map(({ label, value }) => (
+            <div key={label} className="flex flex-col-reverse">
+              <dt className="mt-1 text-[13px] font-medium text-muted">{label}</dt>
+              <dd>
+                <AnimatedNumber value={value} compact className="numeral block text-[35px] leading-none" />
+              </dd>
+            </div>
+          ))}
+        </div>
       </dl>
 
       <div className="mt-4">

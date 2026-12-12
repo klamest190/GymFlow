@@ -1,5 +1,5 @@
 import { m } from 'framer-motion'
-import { Check, Download, KeyRound, Lock, LogIn, LogOut, PlayCircle, Share, Smartphone, Trash2 } from 'lucide-react'
+import { Check, Download, KeyRound, Lock, LogIn, PlayCircle, Share, Smartphone, Trash2 } from 'lucide-react'
 import { useState } from 'react'
 import { snap } from '../../lib/motion'
 import { useBodyWeights } from '../../hooks/useData'
@@ -25,6 +25,7 @@ import { useReplayOnboarding } from '../onboarding/onboardingContext'
 import { BodyWeightCard } from './BodyWeightCard'
 import { ExportRow } from './ExportCard'
 import { ActionRow, ProfileSection, SettingRow, SettingsList } from './ProfileCard'
+import { SignOutSection } from './SignOutSection'
 import { ThemePicker } from './ThemePicker'
 import { DeleteAccountRow, LegalRows, PlanCard, VerifyEmailBanner } from './AccountExtras'
 
@@ -158,6 +159,11 @@ export function ProfilePage() {
           </SettingsList>
         </ProfileSection>
 
+        {/* Last on the screen, as in SentiaFlow and Vitae — see SignOutSection. */}
+        <div className="pt-4">
+          <SignOutSection />
+        </div>
+
         <p className="px-1 pt-2 text-center text-[12px] text-muted">
           {t.profile.footer(EXERCISE_COUNT)}{' '}
           {isGuest ? t.profile.footerGuest : repository.mode === 'firebase' ? t.profile.footerCloud : t.profile.footerDemo}
@@ -210,9 +216,9 @@ function GuestIdentity() {
 
 function AccountRows() {
   const { profile } = useSession()
-  const { signOut, sendPasswordReset } = useAuth()
+  const { sendPasswordReset } = useAuth()
   const toast = useToast()
-  const [busy, setBusy] = useState<'reset' | 'signout' | null>(null)
+  const [busy, setBusy] = useState<'reset' | null>(null)
   const t = useT()
 
   const changePassword = async () => {
@@ -239,29 +245,17 @@ function AccountRows() {
         busy={busy === 'reset'}
         onClick={changePassword}
       />
-      <ActionRow
-        icon={<LogOut className="size-4.5" />}
-        title={t.profile.signOut}
-        description={profile.email}
-        busy={busy === 'signout'}
-        danger
-        onClick={() => {
-          setBusy('signout')
-          void signOut()
-        }}
-      />
     </>
   )
 }
 
-/** Leaving the guest mode keeps the data on this device for the next visit; deleting takes a second tap. */
+/** Deleting the guest data takes a second tap. Leaving guest mode is the last button on the page. */
 function GuestAccountRows() {
-  const { signOut, resetGuest } = useAuth()
+  const { resetGuest } = useAuth()
   const [confirmDelete, setConfirmDelete] = useState(false)
   const t = useT()
   return (
     <>
-      <ActionRow icon={<LogOut className="size-4.5" />} title={t.profile.endGuest} description={t.profile.endGuestText} onClick={() => void signOut()} />
       <ActionRow
         icon={<Trash2 className="size-4.5" />}
         title={confirmDelete ? t.profile.confirmDeleteGuest : t.profile.deleteGuestData}

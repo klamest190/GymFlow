@@ -2,6 +2,12 @@ import { expect, test } from './fixtures.ts'
 import { addExercises, EMPTY_DAY, openApp, signIn, skipTour } from './helpers.ts'
 
 /** Fills the sign-up form (demo mode: no mail is sent, passwords aren't checked). */
+/** Sign-out is the last button on the profile and asks first (SignOutSection). */
+async function signOutFromProfile(page: import('./fixtures.ts').Page) {
+  await page.getByRole('main').getByRole('button', { name: 'Abmelden' }).click()
+  await page.getByRole('alertdialog').getByRole('button', { name: 'Abmelden' }).click()
+}
+
 async function signUp(page: import('./fixtures.ts').Page, name = 'Anna Schneider', email = 'anna@example.com') {
   await page.getByLabel('Dein Name').fill(name)
   await page.getByLabel('E-Mail').fill(email)
@@ -54,7 +60,7 @@ test('an admin grants Premium by hand, and a user deletes their own account', as
   await signIn(page)
   await skipTour(page)
   await page.getByRole('navigation').getByRole('button', { name: 'Profil' }).click()
-  await page.getByRole('button', { name: 'Abmelden' }).last().click()
+  await signOutFromProfile(page)
 
   await page.getByRole('button', { name: 'Konto anlegen' }).click()
   await signUp(page, 'Ben Becker', 'ben@example.com')
@@ -62,7 +68,7 @@ test('an admin grants Premium by hand, and a user deletes their own account', as
   await page.getByRole('navigation').getByRole('button', { name: /Statistik/ }).click()
   await expect(page.getByText('Dein Fortschritt auf einen Blick')).toBeVisible()
   await page.getByRole('navigation').getByRole('button', { name: 'Profil' }).click()
-  await page.getByRole('button', { name: 'Abmelden' }).last().click()
+  await signOutFromProfile(page)
 
   // The admin switches Premium on.
   await signIn(page)
@@ -73,7 +79,7 @@ test('an admin grants Premium by hand, and a user deletes their own account', as
   await expect(page.getByText('Premium freigeschaltet')).toBeVisible()
   await page.keyboard.press('Escape')
   await page.getByRole('navigation').getByRole('button', { name: 'Profil' }).click()
-  await page.getByRole('button', { name: 'Abmelden' }).last().click()
+  await signOutFromProfile(page)
 
   // Ben now has the stats, and can delete his account.
   await signIn(page, 'ben.becker')

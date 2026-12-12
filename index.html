@@ -15,10 +15,17 @@
     <script>
       // Apply the theme before first paint to avoid a light/dark flash.
       try {
-        // 'light' | 'dark' | 'system'; no value means the default, the dark "Nachttraining".
+        // 'light' | 'dark' | 'system' | a premium theme; no value means the default, the dark
+        // "Nachttraining". Keep in step with applyTheme() in src/hooks/useUi.ts.
         const stored = localStorage.getItem('gymflow:theme')
-        const dark = stored === 'light' ? false : stored === 'system' ? matchMedia('(prefers-color-scheme: dark)').matches : true
+        const premiumBase = { sandstone: false, emerald: true }
+        const dark =
+          stored in premiumBase ? premiumBase[stored]
+          : stored === 'light' ? false
+          : stored === 'system' ? matchMedia('(prefers-color-scheme: dark)').matches
+          : true
         document.documentElement.classList.toggle('dark', dark)
+        if (stored in premiumBase) document.documentElement.classList.add('theme-' + stored)
       } catch {}
     </script>
   </head>

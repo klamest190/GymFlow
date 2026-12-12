@@ -78,12 +78,80 @@
   color-scheme: dark;
 }
 
+/* ─── Premium themes ───────────────────────────────────────────────────────────
+   Each sits on top of its base (`sandstone` on light, `emerald` with `.dark`), so every `dark:`
+   variant keeps working; only the tokens change. The `html` prefix outranks `.dark` without
+   depending on source order. Region colors stay those of the base: they are a validated set. */
+
+/* "Sandstein": warm sandstone and linen in the morning sun, the red of the 25 kg plate as the
+   accent. Contrast checked: text 12:1, muted 5.0:1 on --bg; white on the accent 4.9:1;
+   --accent-fg 6.1:1 on --surface. */
+html.theme-sandstone {
+  --bg: #ebe3d6;
+  --surface: #faf6ee;
+  --surface-solid: #faf6ee;
+  --surface-sunken: rgb(60 40 25 / 0.07);
+  --line: rgb(60 40 25 / 0.12);
+  --text: #2a211a;
+  --muted: #6a5d50;
+  --accent: #c4472d;
+  --accent-fg: #a8361f;
+  --accent-mark: #c4472d;
+  --accent-ink: #ffffff;
+  --focus: #a8361f;
+  --knurl: rgb(60 40 25 / 0.07);
+  --shadow-color: 70 45 25;
+  --shadow-strength: 0.14;
+  --figure-body: #5a4e44;
+  --figure-gap: #ece5da;
+  --figure-highlight: #c4472d;
+  --figure-highlight-soft: #e8b4a6;
+  --figure-gear: #2a211a;
+  --figure-ground: #d8cfc0;
+}
+
+/* "Smaragd": the gym after dark in deep emerald, the green of the 10 kg plate lit from within.
+   Contrast checked: text 14:1, muted 6.6:1 on --surface; --accent-ink 8.5:1 on the accent. */
+html.theme-emerald {
+  --bg: #07130f;
+  --surface: #0f1f19;
+  --surface-solid: #0f1f19;
+  --surface-sunken: rgb(180 255 220 / 0.06);
+  --line: rgb(180 255 220 / 0.1);
+  --text: #e6f1ec;
+  --muted: #8fa79c;
+  --accent: #3ee0a6;
+  --accent-fg: #3ee0a6;
+  --accent-mark: #3ee0a6;
+  --accent-ink: #06251a;
+  --focus: #3ee0a6;
+  --knurl: rgb(180 255 220 / 0.05);
+  --figure-body: #b9d3c8;
+  --figure-gap: #1a2e26;
+  --figure-highlight: #3ee0a6;
+  --figure-highlight-soft: #1f6b51;
+  --figure-gear: #eef6f2;
+  --figure-ground: #284238;
+}
+
 /* The night sky: two star tiles of different sizes on top of each other, so the field never
    visibly repeats. Static on purpose; only the light theme goes without it. */
 @utility starry {
   .dark & {
     background-image: url('./assets/stars-near.svg'), url('./assets/stars-far.svg');
     background-size: 520px 520px, 760px 760px;
+  }
+  /* The premium themes trade the stars for light: sun through a window, a lamp over the
+     platform. Soft and static, so text on the page keeps its contrast. */
+  .theme-sandstone & {
+    background-image: radial-gradient(ellipse 90% 60% at 100% 0%, rgb(255 214 170 / 0.55), transparent 70%),
+      radial-gradient(ellipse 80% 50% at 0% 100%, rgb(214 150 120 / 0.22), transparent 70%);
+    background-size: auto;
+  }
+  .theme-emerald & {
+    background-image: radial-gradient(ellipse 80% 55% at 50% 0%, rgb(62 224 166 / 0.12), transparent 70%),
+      radial-gradient(ellipse 60% 45% at 100% 100%, rgb(20 120 90 / 0.14), transparent 70%);
+    background-size: auto;
   }
 }
 

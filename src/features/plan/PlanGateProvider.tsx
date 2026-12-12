@@ -1,10 +1,11 @@
-import { ChartNoAxesColumn, Cloud, Dumbbell, FileSpreadsheet, LayoutList, Sparkles, UserPlus, type LucideIcon } from 'lucide-react'
+import { ChartNoAxesColumn, Cloud, Dumbbell, FileSpreadsheet, LayoutList, Palette, Sparkles, UserPlus, type LucideIcon } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react'
 import { useAuth, useSession } from '../../auth/authContext'
 import { Sheet } from '../../components/ui/Sheet'
 import { EXERCISE_COUNT } from '../../data/exercises'
 import { FREE_EXERCISE_IDS } from '../../data/guest'
 import { useT, type Messages } from '../../i18n'
+import { setPremiumThemesAllowed } from '../../hooks/useUi'
 import { hasPremium, readLastEntitlement, rememberEntitlement } from '../../lib/plan'
 import { identifyStoreUser, watchStoreEntitlement } from '../../services/purchases'
 import { requestSignUp } from '../auth/signUpIntent'
@@ -24,6 +25,7 @@ const premiumUnlocks = ({ unlocks: texts }: Messages['guest']): Unlock[] => [
   { icon: ChartNoAxesColumn, title: texts.stats, detail: texts.statsDetail },
   { icon: LayoutList, title: texts.templates, detail: texts.templatesDetail },
   { icon: FileSpreadsheet, title: texts.export, detail: texts.exportDetail },
+  { icon: Palette, title: texts.themes, detail: texts.themesDetail },
 ]
 
 const reasonFor = (feature: LockedFeature, texts: Messages['guest']) => {
@@ -36,6 +38,8 @@ const reasonFor = (feature: LockedFeature, texts: Messages['guest']) => {
       return texts.reasonTemplates
     case 'export':
       return texts.reasonExport
+    case 'theme':
+      return texts.reasonTheme(feature.name)
     case 'all':
       return texts.reasonAll(FREE_EXERCISE_IDS.size, EXERCISE_COUNT)
   }
@@ -77,6 +81,12 @@ export function PlanGateProvider({ children }: { children: ReactNode }) {
   }, [user.uid, isGuest, applyEntitlement])
 
   const isPremium = hasPremium({ isGuest, isAdmin, grantedPremium: profile.premium, storeEntitlement, lastKnownEntitlement: lastKnown })
+
+  // A stored premium theme shows only with Premium; signed out (the login screen) it never does.
+  useEffect(() => {
+    setPremiumThemesAllowed(isPremium)
+    return () => setPremiumThemesAllowed(false)
+  }, [isPremium])
 
   const showUpgrade = useCallback((next: LockedFeature) => setFeature(next), [])
   const gate = useMemo<PlanGate>(

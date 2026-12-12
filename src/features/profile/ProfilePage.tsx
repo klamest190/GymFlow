@@ -25,13 +25,14 @@ import { useReplayOnboarding } from '../onboarding/onboardingContext'
 import { BodyWeightCard } from './BodyWeightCard'
 import { ExportRow } from './ExportCard'
 import { ActionRow, ProfileSection, SettingRow, SettingsList } from './ProfileCard'
+import { ThemePicker } from './ThemePicker'
 import { DeleteAccountRow, LegalRows, PlanCard, VerifyEmailBanner } from './AccountExtras'
 
 const GOAL_OPTIONS = [1, 2, 3, 4, 5, 6, 7]
 
 export function ProfilePage() {
   const { user, profile, isGuest } = useSession()
-  const { preference, setPreference } = useTheme()
+  const { selected, setPreference } = useTheme()
   const gate = usePlanGate()
   const toast = useToast()
   const replayOnboarding = useReplayOnboarding()
@@ -97,7 +98,7 @@ export function ProfilePage() {
                 <SegmentedControl<ThemePreference>
                   label={t.profile.colorScheme}
                   size="sm"
-                  value={preference}
+                  value={selected}
                   onChange={setPreference}
                   options={[
                     { value: 'light', label: t.profile.light },
@@ -107,6 +108,7 @@ export function ProfilePage() {
                 />
               </div>
             </SettingRow>
+            <ThemePicker />
             {!gate.isPremium ? (
               <SettingRow title={t.profile.exportData} description={t.profile.exportGuestText} inline>
                 <button

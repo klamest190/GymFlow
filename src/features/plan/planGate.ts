@@ -3,11 +3,11 @@ import { FREE_EXERCISE_IDS } from '../../data/guest'
 import type { Exercise } from '../../types/models'
 
 /** What was tapped on; picks the reason the upgrade sheet opens with. */
-export type LockedFeature = { kind: 'exercise'; exercise: Exercise } | { kind: 'stats' } | { kind: 'templates' } | { kind: 'export' } | { kind: 'all' }
+export type LockedFeature = { kind: 'exercise'; exercise: Exercise } | { kind: 'stats' } | { kind: 'templates' } | { kind: 'export' } | { kind: 'theme'; name: string } | { kind: 'all' }
 
 /**
  * Free plan (guests and accounts without Premium): the free exercises and the tracker; an account
- * adds the sync. Premium unlocks every exercise, the stats, own templates and the CSV export.
+ * adds the sync. Premium unlocks every exercise, the stats, own templates, the CSV export and the premium themes.
  * The gates are UI only: no security rule depends on Premium (see firestore.rules).
  */
 export interface PlanGate {

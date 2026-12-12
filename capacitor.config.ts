@@ -11,8 +11,11 @@ const config: CapacitorConfig = {
   ios: {
     // Insets come from CSS (env(safe-area-inset-*)), as in the installed PWA.
     contentInset: 'never',
-    // No rubber-banding of the whole app; screens scroll inside.
-    scrollEnabled: false,
+    // The page itself scrolls (as in the PWA): the shell has no inner scroll container. This was
+    // `false` with "screens scroll inside", which they never did — on an iPhone no screen could be
+    // scrolled at all (12.12.2026). The rubber band at the page's ends is held by CSS instead
+    // (`overscroll-behavior: none` on html, index.css).
+    scrollEnabled: true,
     allowsLinkPreview: false,
     backgroundColor: BACKGROUND,
   },

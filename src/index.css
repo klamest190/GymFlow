@@ -267,6 +267,9 @@ html.theme-emerald {
     /* Always reserve the scrollbar's space: tab switches briefly shorten the page, and a
        scrollbar popping in and out would shift the whole centered layout sideways. */
     scrollbar-gutter: stable;
+    /* The page scrolls, but does not bounce past its ends — in the iOS app (capacitor.config.ts)
+       as in Safari. */
+    overscroll-behavior: none;
     background-color: var(--bg);
     color: var(--text);
     -webkit-font-smoothing: antialiased;

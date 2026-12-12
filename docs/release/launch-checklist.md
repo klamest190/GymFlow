@@ -21,8 +21,7 @@ Abhängigkeiten. Stand: 06.12.2026.
 
 ## 1. Rechtliches 🔴
 
-- [ ] **Straße, Hausnummer und PLZ** in `public/privacy.html` und `public/terms.html` eintragen
-  (gelb markiert, je deutsch und englisch). Ein Impressum braucht eine ladungsfähige Anschrift (§ 5 DDG).
+- [x] **Straße, Hausnummer und PLZ** in `public/privacy.html` und `public/terms.html` (12.12.2026).
 - [x] https://gym-flow-alpha-six.vercel.app/privacy.html, `/terms.html` und `/support.html` zeigen die
   statischen Seiten, nicht die App (geprüft 11.12.). Nach dem Eintragen der Adresse erneut prüfen.
 
@@ -46,7 +45,8 @@ Abhängigkeiten. Stand: 06.12.2026.
 - [ ] Neue App: Bundle-ID `com.karstenlamest.gymflow`, Sprachen Deutsch (primär) und Englisch,
   Kategorie **Health & Fitness**, Altersfreigabe 4+.
 - [ ] Produkte (Abos in einer Gruppe `Premium`, optional Lifetime als Non-Consumable).
-- [ ] RevenueCat: App, P8-Key, Berechtigung **`premium`**, Produkte, Offering als *Current*
+- [ ] RevenueCat Schritt für Schritt mit allen Werten: [../setup/revenuecat.md](../setup/revenuecat.md).
+  App, P8-Key, Berechtigung **`premium`**, Produkte, Offering als *Current*
   (Pakete `$rc_monthly`, `$rc_annual`, `$rc_lifetime`); `VITE_REVENUECAT_IOS_KEY` (`appl_…`) in `.env.local`.
 - [ ] Sandbox-Tester anlegen.
 
@@ -64,6 +64,7 @@ Abhängigkeiten. Stand: 06.12.2026.
 npm run build && npx cap sync ios
 ```
 
+- [ ] `npm run check:release` ist komplett grün (Store-Schlüssel, Rechtsseiten, Icons).
 - [ ] Xcode → Schema **App**, Ziel **Any iOS Device (arm64)** → Product → **Archive** → Distribute App →
   App Store Connect → Upload. Zuerst über **TestFlight** auf dem eigenen iPhone testen.
 

@@ -22,7 +22,8 @@
     "cap:android": "npm run cap:sync && npx cap open android",
     "cap:run:android": "npm run cap:sync && npx cap run android",
     "cap:assets": "npx capacitor-assets generate --ios --android --iconBackgroundColor \"#0c1120\" --iconBackgroundColorDark \"#0c1120\" --splashBackgroundColor \"#0c1120\" --splashBackgroundColorDark \"#0c1120\"",
-    "test:rules": "firebase emulators:exec --only firestore --project demo-gymflow \"node --test tests/firestore.rules.test.mjs\""
+    "test:rules": "firebase emulators:exec --only firestore --project demo-gymflow \"node --test tests/firestore.rules.test.mjs\"",
+    "check:release": "node scripts/check-release.mjs"
   },
   "dependencies": {
     "@capacitor/android": "^8.6.3",

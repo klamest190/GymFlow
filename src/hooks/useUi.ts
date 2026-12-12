@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState, useSyncExternalStore } from 'react'
+import { Capacitor } from '@capacitor/core'
 
 export function useMediaQuery(query: string): boolean {
   const [matches, setMatches] = useState(() => window.matchMedia(query).matches)
@@ -145,5 +146,28 @@ export function useTheme() {
   return { isDark, resolved, preference, selected, setPreference: setThemePreference, toggle }
 }
 
-/** Light haptic tick on devices that support it (Android); a no-op elsewhere. */
-export const haptic = (ms = 8) => navigator.vibrate?.(ms)
+type HapticsPlugin = typeof import('@capacitor/haptics')
+let hapticsPlugin: Promise<HapticsPlugin> | null = null
+
+/**
+ * A haptic tick. `ms` is how long it buzzes where the browser vibrates (Android, PWA) and how hard
+ * it taps in the app: up to 10 light, up to 20 medium, above that heavy.
+ *
+ * In the iOS/Android app it goes through @capacitor/haptics (12.12.2026): `navigator.vibrate` does
+ * not exist on iOS, so on an iPhone every call here was silent. The plugin loads on first use, so
+ * the browser bundle never pulls it in.
+ */
+export const haptic = (ms = 8) => {
+  if (!Capacitor.isNativePlatform()) {
+    navigator.vibrate?.(ms)
+    return
+  }
+  hapticsPlugin ??= import('@capacitor/haptics')
+  hapticsPlugin
+    .then(({ Haptics, ImpactStyle }) =>
+      Haptics.impact({ style: ms <= 10 ? ImpactStyle.Light : ms <= 20 ? ImpactStyle.Medium : ImpactStyle.Heavy }),
+    )
+    .catch(() => {
+      /* no haptics engine — nothing to feel */
+    })
+}

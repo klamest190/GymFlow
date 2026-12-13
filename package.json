@@ -26,7 +26,10 @@
     "cap:assets": "npx capacitor-assets generate --ios --android --iconBackgroundColor \"#0c1120\" --iconBackgroundColorDark \"#0c1120\" --splashBackgroundColor \"#0c1120\" --splashBackgroundColorDark \"#0c1120\"",
     "test:sync": "npx firebase-tools emulators:exec --only firestore --project demo-gymflow \"npx vitest run src/services/firestoreLogSource.emulator.test.ts\"",
     "test:rules": "firebase emulators:exec --only firestore --project demo-gymflow \"node --test tests/firestore.rules.test.mjs\"",
-    "check:release": "node scripts/check-release.mjs"
+    "check:release": "node scripts/check-release.mjs",
+    "ipad:on": "node scripts/ipad.mjs on",
+    "ipad:off": "node scripts/ipad.mjs off",
+    "ipad:status": "node scripts/ipad.mjs status"
   },
   "dependencies": {
     "@capacitor/android": "^8.6.3",

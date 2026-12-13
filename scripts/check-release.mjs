@@ -11,6 +11,7 @@
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { ipadState } from './ipad.mjs';
 
 /** This app's legal texts, and what an unfilled address looks like in them. */
 const CONFIG = {
@@ -62,6 +63,12 @@ for (const name of readdirSync(iconDir).filter((f) => f.endsWith('.png'))) {
   const { width, height, alpha } = pngInfo(join(iconDir, name));
   check(!alpha && width === 1024 && height === 1024, `App icon ${name}`, alpha ? 'has an alpha channel — App Store Connect refuses the upload' : `${width}×${height}, must be 1024×1024`);
 }
+
+// 1.0 ships iPhone only (2026-12-11); the iPad build is for trying it out (scripts/ipad.mjs).
+const ipad = ipadState();
+const ipadMeant = process.env.IPAD_RELEASE === '1';
+check(ipad === 'off' || (ipad === 'on' && ipadMeant), `iPad support: ${ipad}`,
+  ipad === 'mixed' ? 'the targets disagree — npm run ipad:off' : 'switch it off with npm run ipad:off, or ship it on purpose with IPAD_RELEASE=1 (13" iPad screenshots, iPad test)');
 
 for (const { ok, label, hint } of results) console.log(`${ok ? '✔' : '✘'} ${label}${ok ? '' : ` — ${hint}`}`);
 const failed = results.filter((r) => !r.ok).length;

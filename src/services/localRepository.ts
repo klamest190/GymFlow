@@ -296,11 +296,9 @@ export function createLocalRepository(prefix = 'gymflow'): LocalRepository {
       notify()
     },
 
-    subscribeLogs(userId, from, to, onChange) {
+    subscribeLogs(userId, onChange) {
       return listen(() => {
-        const logs = Object.values(read<Record<string, WorkoutLog>>(KEYS.logs, {})).filter(
-          (log) => log.userId === userId && log.date >= from && log.date <= to,
-        )
+        const logs = Object.values(read<Record<string, WorkoutLog>>(KEYS.logs, {})).filter((log) => log.userId === userId)
         onChange(logs)
       })
     },

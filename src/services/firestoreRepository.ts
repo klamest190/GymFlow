@@ -23,11 +23,9 @@ import {
   getDoc,
   getDocs,
   onSnapshot,
-  query,
   serverTimestamp,
   setDoc,
   updateDoc,
-  where,
   writeBatch,
   type DocumentData,
   type DocumentSnapshot,
@@ -42,9 +40,10 @@ import {
   type GamificationState,
   type RankId,
   type UserProfile,
-  type WorkoutLog,
   type WorkoutTemplate,
 } from '../types/models'
+import { firestoreLogSource } from './firestoreLogSource'
+import { localCursorStore, startLogSync, type LogSync } from './logSync'
 import type { GymflowRepository } from './repository'
 
 export const COLLECTIONS = {
@@ -117,6 +116,12 @@ export function createFirestoreRepository(): GymflowRepository {
   const templatesCollection = (userId: string) => collection(db, COLLECTIONS.users, userId, COLLECTIONS.templates)
   const bodyWeightsCollection = (userId: string) => collection(db, COLLECTIONS.users, userId, COLLECTIONS.bodyWeights)
   const usernameDoc = (username: string) => doc(db, COLLECTIONS.usernames, username)
+
+  /** The running log syncs per user, so `saveLog` can show a write before the server has it. */
+  const syncs = new Map<string, Set<LogSync>>()
+
+  /** The Firestore side of services/logSync.ts. */
+  const logSource = (userId: string) => firestoreLogSource(db, logsCollection(userId))
 
   const usernameTaken = async (username: string) => (await getDoc(usernameDoc(username))).exists()
 
@@ -372,28 +377,35 @@ export function createFirestoreRepository(): GymflowRepository {
       await batch.commit()
     },
 
-    subscribeLogs(userId, from, to, onChange) {
-      // Range on a single field inside the user's own subcollection: no composite index needed.
-      const logs = query(logsCollection(userId), where('date', '>=', from), where('date', '<=', to))
-      return onSnapshot(
-        logs,
-        (snap) => onChange(snap.docs.map((d) => readDoc<WorkoutLog>(d))),
-        logError('workout logs'),
-      )
+    subscribeLogs(userId, onChange) {
+      // One sync per screen that asks; the hooks share one (hooks/useData.ts), so in practice
+      // there is one per signed-in user. See services/logSync.ts.
+      const sync = startLogSync(logSource(userId), localCursorStore(userId), onChange)
+      const own = syncs.get(userId) ?? new Set<LogSync>()
+      own.add(sync)
+      syncs.set(userId, own)
+      return () => {
+        sync.stop()
+        own.delete(sync)
+      }
     },
 
     async saveLog(log) {
       const ref = doc(logsCollection(log.userId), log.id)
+      let write: Promise<void>
       if (log.entries.length === 0) {
-        await deleteDoc(ref)
-        return
+        write = deleteDoc(ref)
+      } else {
+        const { id: _id, ...data } = log
+        write = setDoc(ref, {
+          ...data,
+          createdAt: Timestamp.fromMillis(log.createdAt),
+          updatedAt: serverTimestamp(),
+        })
       }
-      const { id: _id, ...data } = log
-      await setDoc(ref, {
-        ...data,
-        createdAt: Timestamp.fromMillis(log.createdAt),
-        updatedAt: serverTimestamp(),
-      })
+      // Shown at once, offline too — see `track` in services/logSync.ts.
+      for (const sync of syncs.get(log.userId) ?? []) sync.track(log, write)
+      await write
     },
 
     subscribeTemplates(userId, onChange) {

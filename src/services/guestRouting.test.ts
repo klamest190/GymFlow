@@ -77,7 +77,7 @@ describe('guest mode routing', () => {
 
     repository.startGuest()
     const logs: WorkoutLog[][] = []
-    repository.subscribeLogs(GUEST_UID, '2026-11-01', '2026-11-30', (next) => logs.push(next))
+    repository.subscribeLogs(GUEST_UID, (next) => logs.push(next))
     expect(logs.at(-1)).toHaveLength(1)
 
     repository.resetGuest()

@@ -83,7 +83,7 @@ describe('self sign-up (demo store)', () => {
 
     const uid = await repository.signUp(input)
     const logs: WorkoutLog[][] = []
-    repository.subscribeLogs(uid, '2026-01-01', '2026-12-31', (next) => logs.push(next))
+    repository.subscribeLogs(uid, (next) => logs.push(next))
     expect(logs.at(-1)?.map((entry) => [entry.date, entry.userId])).toEqual([['2026-12-01', uid]])
     expect(repository.hasGuestData()).toBe(false)
     expect(store.get('gymflow:body_weights')).toContain(`${uid}/2026-12-01`)

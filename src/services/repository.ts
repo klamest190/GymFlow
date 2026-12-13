@@ -89,8 +89,11 @@ export interface GymflowRepository {
   deleteUser(userId: string): Promise<void>
 
   // ─── users/{uid}/workout_logs ───
-  /** All logs with `from <= date <= to` (inclusive). */
-  subscribeLogs(userId: string, from: DateKey, to: DateKey, onChange: (logs: WorkoutLog[]) => void): Unsubscribe
+  /**
+   * The user's whole training history, live. Screens filter it by date (hooks/useData.ts); with
+   * Firestore only changes come from the server (services/logSync.ts).
+   */
+  subscribeLogs(userId: string, onChange: (logs: WorkoutLog[]) => void): Unsubscribe
   /** Writes the whole day document; an empty day deletes it so analytics only see real training days. */
   saveLog(log: WorkoutLog): Promise<void>
 
@@ -232,7 +235,7 @@ const unguarded: AppRepository = {
   setUsername: (user, username) => primary.setUsername(user, username),
   deleteUser: (userId) => primary.deleteUser(userId),
 
-  subscribeLogs: (userId, from, to, onChange) => forUser(userId).subscribeLogs(userId, from, to, onChange),
+  subscribeLogs: (userId, onChange) => forUser(userId).subscribeLogs(userId, onChange),
   saveLog: (log) => forUser(log.userId).saveLog(log),
   subscribeTemplates: (userId, onChange) => forUser(userId).subscribeTemplates(userId, onChange),
   saveTemplate: (userId, template) => forUser(userId).saveTemplate(userId, template),

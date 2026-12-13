@@ -26,6 +26,9 @@ const CODES: Record<string, ErrorKey> = {
   'auth/requires-recent-login': 'requiresRecentLogin',
   'auth/weak-password': 'weakPassword',
   'username-taken': 'usernameTaken',
+  // Google and Apple
+  'auth/account-exists-with-different-credential': 'accountExistsWithPassword',
+  'auth/missing-email': 'missingEmail',
   // Firestore
   'permission-denied': 'permissionDenied',
   unavailable: 'unavailable',

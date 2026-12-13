@@ -21,6 +21,9 @@ export const account = define(
     deleteSubscription: 'Ein Premium-Abo läuft über deinen Apple-/Google-Account weiter. Kündige es dort, sonst wird es weiter abgerechnet.',
     deletePassword: 'Zur Bestätigung dein Passwort',
     deleteConfirm: 'Endgültig löschen',
+    /** A Google/Apple account has no password: the provider confirms instead. */
+    deleteConfirmWithProvider: { google: 'Mit Google bestätigen und löschen', apple: 'Mit Apple bestätigen und löschen' },
+    deleteProviderHint: { google: 'Google fragt gleich noch einmal nach deinem Konto.', apple: 'Apple fragt gleich nach Face ID oder deinem Code.' },
     deleting: 'Wird gelöscht …',
     deleted: 'Dein Konto wurde gelöscht.',
     deleteFailed: 'Konto nicht gelöscht',
@@ -45,6 +48,8 @@ export const account = define(
     deleteSubscription: 'A Premium subscription keeps running through your Apple/Google account. Cancel it there, or it keeps being charged.',
     deletePassword: 'Your password, to confirm',
     deleteConfirm: 'Delete for good',
+    deleteConfirmWithProvider: { google: 'Confirm with Google and delete', apple: 'Confirm with Apple and delete' },
+    deleteProviderHint: { google: 'Google will ask for your account once more.', apple: 'Apple will ask for Face ID or your passcode.' },
     deleting: 'Deleting …',
     deleted: 'Your account has been deleted.',
     deleteFailed: 'Account not deleted',

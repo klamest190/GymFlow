@@ -33,5 +33,5 @@ test-results
 playwright-report
 dist-perf
 playwright-report-perf
-dist-cost
-playwright-report-cost
+dist-emulator
+playwright-report-emulator

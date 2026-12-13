@@ -5,7 +5,7 @@ import { expect, test, type Page } from '../fixtures.ts'
 import { addExercises, EMPTY_DAY, exerciseCard, skipTour } from '../helpers.ts'
 
 // What a session costs in Firestore, in billed documents: `npm run test:cost`. The real app against
-// the emulators (playwright.cost.config.ts), counted by lib/meteredFirestore.ts. Each step has a
+// the emulators (playwright.emulator.config.ts), counted by lib/meteredFirestore.ts. Each step has a
 // ceiling a change must not cross — see BUDGETS. A failure names the step and the collection.
 //
 // Why: the free quota is 50,000 reads and 20,000 writes a day per project. The usage guard catches
@@ -161,12 +161,14 @@ test('a member with a year of training: what starts, training, tabs and idling c
   const signedUp = await settled(page)
   report('sign-up', since(ZERO, signedUp))
 
-  // The history arrives from elsewhere (another device, the import): the first start that finds
-  // it fetches all of it once.
+  // Another device adds a year of training while this one is open: the open app takes it in live,
+  // one read per day, once. (Until 13.12.2026 its listeners died right after the sign-up — started
+  // before the account reached the server — and only the next start fetched the history.)
   const days = await seedYear(await userIdFor(email))
-  const firstStart = await restart(page)
-  report(`first start that finds ${days} training days`, firstStart)
-  expect(firstStart.reads, 'the first start fetches the history once').toBeLessThanOrEqual(days + BUDGETS.startReads)
+  const live = since(signedUp, await settled(page))
+  report(`${days} training days arrive from another device`, live)
+  expect(live.reads, 'the open app takes the new days in once').toBeLessThanOrEqual(days + BUDGETS.startReads)
+  expect(live.reads, 'the open app takes the new days in at all').toBeGreaterThanOrEqual(days)
 
   // From now on a start fetches only what changed.
   const starts: number[] = []

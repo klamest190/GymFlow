@@ -13,6 +13,9 @@ const PORT = 4174
  * so `npm run test:e2e` and CI never overwrite the pictures. npm names the running script in
  * `npm_lifecycle_event`, and the workers inherit it.
  */
+/** The tests against the emulators have their own config (playwright.emulator.config.ts). */
+const EMULATOR = '**/emulator/**'
+
 const SCREENSHOTS = process.env.npm_lifecycle_event === 'screenshots'
 const STORE_PROJECT = {
   name: 'store',
@@ -38,14 +41,14 @@ export default defineConfig({
     screenshot: 'only-on-failure',
   },
   projects: [
-    { name: 'phone', use: { browserName: 'chromium' }, testIgnore: 'store-screenshots.spec.ts' },
+    { name: 'phone', use: { browserName: 'chromium' }, testIgnore: ['store-screenshots.spec.ts', EMULATOR] },
     // The closest to the iOS app that runs on Windows and Linux: WebKit, the engine of WKWebView,
     // with an iPhone's viewport, pixel ratio, touch and Safari user agent. It catches WebKit-only
     // CSS, layout and touch bugs. It is not iOS: no native plugins (Capacitor.isNativePlatform()
     // stays false), and env(safe-area-inset-*) is 0. The desktop spec brings its own laptop.
-    { name: 'iphone', use: { ...devices['iPhone 17 Pro'] }, testIgnore: ['desktop.spec.ts', 'store-screenshots.spec.ts'] },
+    { name: 'iphone', use: { ...devices['iPhone 17 Pro'] }, testIgnore: ['desktop.spec.ts', 'store-screenshots.spec.ts', EMULATOR] },
     // The smallest iPhone still sold: what fits here fits everywhere.
-    { name: 'iphone-se', use: { ...devices['iPhone SE (3rd gen)'] }, testIgnore: ['desktop.spec.ts', 'store-screenshots.spec.ts'] },
+    { name: 'iphone-se', use: { ...devices['iPhone SE (3rd gen)'] }, testIgnore: ['desktop.spec.ts', 'store-screenshots.spec.ts', EMULATOR] },
     ...(SCREENSHOTS ? [STORE_PROJECT] : []),
   ],
   webServer: {

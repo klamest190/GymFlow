@@ -23,6 +23,14 @@ const config: CapacitorConfig = {
     backgroundColor: BACKGROUND,
   },
   plugins: {
+    // Google and Apple sign-in (src/lib/signInProviders.ts). `skipNativeAuth`: the native plugin only
+    // fetches the provider's token, the JS SDK signs in with it — so Firestore, its offline cache and
+    // the log sync keep their one session. Inert until @capacitor-firebase/authentication is
+    // installed, which waits for GoogleService-Info.plist (without it the plugin crashes at launch).
+    FirebaseAuthentication: {
+      skipNativeAuth: true,
+      providers: ['google.com', 'apple.com'],
+    },
     // Capacitor's own system-bar handling. Left at DEFAULT it follows the system theme and, on a light
     // Android, paints dark icons over the dark header, overriding StatusBar.style below.
     SystemBars: {

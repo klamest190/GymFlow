@@ -9,7 +9,7 @@ import type { DocumentSnapshot, QuerySnapshot, SnapshotMetadata } from 'firebase
  * The usage guard (lib/usageGuard.ts) counts calls and catches a loop. It cannot see a single
  * query that reads 300 documents on every start — one call — and that is exactly how GymFlow read
  * its whole training history again and again until 13.12.2026. The meter counts documents, so the
- * cost test (e2e/cost/) can hold each step of a session to a number of reads and writes.
+ * cost test (e2e/emulator/) can hold each step of a session to a number of reads and writes.
  *
  * Billing, as modelled here:
  * - A listener's first answer from the server: every document in the result, at least one (an

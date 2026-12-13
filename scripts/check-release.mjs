@@ -64,6 +64,15 @@ for (const name of readdirSync(iconDir).filter((f) => f.endsWith('.png'))) {
   check(!alpha && width === 1024 && height === 1024, `App icon ${name}`, alpha ? 'has an alpha channel — App Store Connect refuses the upload' : `${width}×${height}, must be 1024×1024`);
 }
 
+// Google never alone: App Store guideline 4.8 wants Sign in with Apple next to any third-party login.
+const providers = (env.VITE_SIGN_IN_PROVIDERS ?? '').split(',').map((p) => p.trim()).filter(Boolean);
+check(!providers.includes('google') || providers.includes('apple'), 'Sign in with Apple next to Google (guideline 4.8)',
+  'VITE_SIGN_IN_PROVIDERS has google without apple — a sure rejection');
+if (env.VITE_NATIVE_SIGN_IN === '1') {
+  check(existsSync(join(root, 'ios/App/App/GoogleService-Info.plist')), 'GoogleService-Info.plist for the native sign-in',
+    'VITE_NATIVE_SIGN_IN=1 without the plist: the native plugin crashes the app at launch');
+}
+
 // 1.0 ships iPhone only (2026-12-11); the iPad build is for trying it out (scripts/ipad.mjs).
 const ipad = ipadState();
 const ipadMeant = process.env.IPAD_RELEASE === '1';

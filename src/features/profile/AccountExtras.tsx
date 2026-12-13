@@ -11,6 +11,7 @@ import { LEGAL_URLS } from '../../lib/legal'
 import { subscriptionManagementUrl } from '../../services/purchases'
 import { usePlanGate } from '../plan/planGate'
 import { ActionRow } from './ProfileCard'
+import { isCancelled } from '../../lib/signInProviders'
 
 const openExternal = (url: string) => window.open(url, '_blank', 'noopener,noreferrer')
 
@@ -162,7 +163,9 @@ export function DeleteAccountRow() {
 
 function DeleteAccountForm() {
   const { user, isAdmin } = useSession()
-  const { deleteOwnAccount } = useAuth()
+  const { deleteOwnAccount, currentProvider } = useAuth()
+  // Google or Apple: no password to type, the provider confirms (lib/signInProviders.ts).
+  const provider = currentProvider()
   const toast = useToast()
   const t = useT()
   const [password, setPassword] = useState('')
@@ -173,15 +176,16 @@ function DeleteAccountForm() {
 
   const submit = async (event: FormEvent) => {
     event.preventDefault()
-    if (busy || !password) return
+    if (busy || (!provider && !password)) return
     setBusy(true)
     setError(null)
     try {
-      await deleteOwnAccount(user.uid, password)
+      await deleteOwnAccount(user.uid, provider ? undefined : password)
       // Signed out now: the app switches to the login screen.
       toast({ tone: 'success', title: t.account.deleted })
     } catch (deleteError) {
-      setError(authErrorMessage(deleteError))
+      // A closed Google window or a dismissed Apple sheet: nothing happened, nothing to say.
+      if (!(provider && isCancelled(deleteError))) setError(authErrorMessage(deleteError))
       setBusy(false)
     }
   }
@@ -190,18 +194,22 @@ function DeleteAccountForm() {
     <form onSubmit={submit} className="space-y-4" noValidate>
       <p className="text-[15px] leading-relaxed">{t.account.deleteIntro}</p>
       <p className="rounded-2xl bg-sunken px-4 py-3 text-[14px] leading-relaxed text-muted">{t.account.deleteSubscription}</p>
-      <label className="flex items-center gap-3 rounded-xl bg-sunken px-4 ring-fg/40 focus-within:bg-surface-solid focus-within:ring-2">
-        <Lock className="size-4.5 shrink-0 text-muted" aria-hidden />
-        <span className="sr-only">{t.account.deletePassword}</span>
-        <input
-          type="password"
-          value={password}
-          onChange={(event) => setPassword(event.target.value)}
-          autoComplete="current-password"
-          placeholder={t.account.deletePassword}
-          className="w-full bg-transparent py-3.5 text-[16px] outline-none placeholder:text-muted/70"
-        />
-      </label>
+      {provider ? (
+        <p className="text-[14px] text-muted">{t.account.deleteProviderHint[provider]}</p>
+      ) : (
+        <label className="flex items-center gap-3 rounded-xl bg-sunken px-4 ring-fg/40 focus-within:bg-surface-solid focus-within:ring-2">
+          <Lock className="size-4.5 shrink-0 text-muted" aria-hidden />
+          <span className="sr-only">{t.account.deletePassword}</span>
+          <input
+            type="password"
+            value={password}
+            onChange={(event) => setPassword(event.target.value)}
+            autoComplete="current-password"
+            placeholder={t.account.deletePassword}
+            className="w-full bg-transparent py-3.5 text-[16px] outline-none placeholder:text-muted/70"
+          />
+        </label>
+      )}
       {error && (
         <p role="alert" className="rounded-2xl bg-danger/10 px-4 py-3 text-[14px] font-medium text-danger">
           {error}
@@ -209,11 +217,11 @@ function DeleteAccountForm() {
       )}
       <button
         type="submit"
-        disabled={busy || !password}
+        disabled={busy || (!provider && !password)}
         className="flex w-full items-center justify-center gap-2 rounded-xl bg-danger-fill py-3.5 text-[16px] font-semibold text-white transition active:scale-[0.98] disabled:opacity-50"
       >
         {busy && <LoaderCircle className="size-5 animate-spin" />}
-        {busy ? t.account.deleting : t.account.deleteConfirm}
+        {busy ? t.account.deleting : provider ? t.account.deleteConfirmWithProvider[provider] : t.account.deleteConfirm}
       </button>
     </form>
   )

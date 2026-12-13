@@ -14,6 +14,7 @@ import { isValidUsername, normalizeUsername, suggestUsername } from '../../lib/u
 import { repository } from '../../services/repository'
 import { setLocale, useLocale, useT } from '../../i18n'
 import { clearSignUpRequest, signUpRequested } from './signUpIntent'
+import { ProviderButtons } from './ProviderButtons'
 
 type Mode = 'login' | 'signup' | 'reset' | 'reset-sent'
 
@@ -76,6 +77,9 @@ export function LoginScreen() {
                 )}
               </AnimatePresence>
             </div>
+
+            {/* Google and Apple for both, signing in and signing up: the first sign-in makes the account. */}
+            {(mode === 'login' || mode === 'signup') && <ProviderButtons />}
 
             <div className="mt-6 text-center">
               {mode === 'login' && (

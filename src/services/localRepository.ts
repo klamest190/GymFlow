@@ -185,6 +185,13 @@ export function createLocalRepository(prefix = 'gymflow'): LocalRepository {
       }
     },
 
+    // The demo store has no Google or Apple; the login screen offers them only with Firebase.
+    async signInWithProvider() {
+      throw Object.assign(new Error('auth/operation-not-allowed'), { code: 'auth/operation-not-allowed' })
+    },
+
+    currentProvider: () => null,
+
     async signUp(input) {
       const email = input.email.trim().toLowerCase()
       const username = normalizeUsername(input.username)

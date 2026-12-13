@@ -112,7 +112,8 @@ function GuestIdentity() {
 
 function AccountRows() {
   const { profile } = useSession()
-  const { sendPasswordReset } = useAuth()
+  const { sendPasswordReset, currentProvider } = useAuth()
+  const provider = currentProvider()
   const toast = useToast()
   const [busy, setBusy] = useState<'reset' | null>(null)
   const t = useT()
@@ -130,6 +131,21 @@ function AccountRows() {
       toast({ tone: 'error', title: t.profile.mailNotSent, description: authErrorMessage(error) })
     }
     setBusy(null)
+  }
+
+  // Google or Apple: there is no password to change, so the row says how this account signs in.
+  if (provider) {
+    return (
+      <div className="flex items-center gap-3 py-4">
+        <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-sunken">
+          <KeyRound className="size-4.5" />
+        </span>
+        <span className="min-w-0 flex-1">
+          <span className="block text-[16px] font-semibold">{t.profile.signedInWith[provider]}</span>
+          <span className="mt-0.5 block text-[13px] text-muted">{t.profile.signedInWithText}</span>
+        </span>
+      </div>
+    )
   }
 
   return (

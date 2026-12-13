@@ -15,6 +15,7 @@ import type {
 import { createFirestoreRepository } from './firestoreRepository'
 import { createLocalRepository } from './localRepository'
 import { noteFirestoreUsage, type UsageKind } from '../lib/usageGuard'
+import type { SignInProvider } from '../lib/signInProviders'
 
 export type Unsubscribe = () => void
 
@@ -49,15 +50,24 @@ export interface GymflowRepository {
    * mail (soft: the app works without a click). Returns the new uid.
    */
   signUp(input: SignUpInput): Promise<string>
+  /**
+   * Signs in with Google or Apple (lib/signInProviders.ts). The first time, the account document
+   * and a username suggested from the name are created together, as the rules want them. Firebase
+   * builds only; the demo store has no providers. `isNew`: this sign-in made the account.
+   */
+  signInWithProvider(provider: SignInProvider): Promise<{ uid: string; isNew: boolean }>
+  /** Google or Apple when the signed-in account has no password; `null` otherwise. */
+  currentProvider(): SignInProvider | null
   /** Sends the verification mail again to the signed-in user. */
   sendVerificationEmail(): Promise<void>
   /** Re-reads the signed-in identity from the server, e.g. after the verification link was clicked. */
   reloadAuthUser(): Promise<AuthUser | null>
   /**
    * Deletes the signed-in user's own account for good: data, username, account document and the
-   * login. Asks for the password again (Firebase requires a recent sign-in to delete a login).
+   * login. Asks for the password again (Firebase requires a recent sign-in to delete a login) —
+   * or, for a Google/Apple account, signs in with the provider again.
    */
-  deleteOwnAccount(userId: string, password: string): Promise<void>
+  deleteOwnAccount(userId: string, password?: string): Promise<void>
   /** Writes a guest's data into the freshly created account, in batches. */
   importGuestData(userId: string, data: GuestData): Promise<void>
 
@@ -194,20 +204,18 @@ const unguarded: AppRepository = {
   async signUp(input) {
     const uid = await primary.signUp(input)
     await guest.signOut()
-    // What was logged as a guest on this device moves into the new account (the guest is usually
-    // signed out already: the upgrade sheet leads to the sign-up through the login screen). The
-    // guest store is emptied only once the data arrived, so a failed import loses nothing.
-    const data = guest.exportUserData(GUEST_UID)
-    if (data.logs.length || data.templates.length || data.bodyWeights.length) {
-      try {
-        await primary.importGuestData(uid, data)
-        guest.clear()
-      } catch (error) {
-        console.error('[GymFlow] moving the guest data failed', error)
-      }
-    }
+    await moveGuestData(uid)
     return uid
   },
+  async signInWithProvider(provider) {
+    const result = await primary.signInWithProvider(provider)
+    await guest.signOut()
+    // A new account takes what was logged as a guest on this device, as with signUp; an existing
+    // one is left as it is.
+    if (result.isNew) await moveGuestData(result.uid)
+    return result
+  },
+  currentProvider: () => primary.currentProvider(),
   hasGuestData() {
     const data = guest.exportUserData(GUEST_UID)
     return data.logs.length + data.templates.length + data.bodyWeights.length > 0
@@ -243,6 +251,22 @@ const unguarded: AppRepository = {
   subscribeBodyWeights: (userId, onChange) => forUser(userId).subscribeBodyWeights(userId, onChange),
   saveBodyWeight: (userId, date, weightKg) => forUser(userId).saveBodyWeight(userId, date, weightKg),
   deleteBodyWeight: (userId, date) => forUser(userId).deleteBodyWeight(userId, date),
+}
+
+/**
+ * What was logged as a guest on this device moves into a new account (the guest is usually signed
+ * out already: the upgrade sheet leads to the sign-up through the login screen). The guest store is
+ * emptied only once the data arrived, so a failed import loses nothing.
+ */
+async function moveGuestData(uid: string) {
+  const data = guest.exportUserData(GUEST_UID)
+  if (!data.logs.length && !data.templates.length && !data.bodyWeights.length) return
+  try {
+    await primary.importGuestData(uid, data)
+    guest.clear()
+  } catch (error) {
+    console.error('[GymFlow] moving the guest data failed', error)
+  }
 }
 
 export const repository: AppRepository = withUsageGuard(unguarded)

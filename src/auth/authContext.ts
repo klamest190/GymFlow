@@ -1,4 +1,5 @@
 import { createContext, useContext } from 'react'
+import type { SignInProvider } from '../lib/signInProviders'
 import type { AuthState, AuthUser, SignUpInput, UserProfile } from '../types/models'
 
 export interface AuthContextValue {
@@ -9,11 +10,15 @@ export interface AuthContextValue {
   sendPasswordReset(login: string): Promise<void>
   /** Creates an account and signs in; a guest's data on this device moves into it. */
   signUp(input: SignUpInput): Promise<void>
+  /** Google or Apple: signs in, the first time creating the account (lib/signInProviders.ts). */
+  signInWithProvider(provider: SignInProvider): Promise<void>
+  /** Google or Apple when the signed-in account has no password; `null` otherwise. */
+  currentProvider(): SignInProvider | null
   sendVerificationEmail(): Promise<void>
   /** Re-reads the login after the verification link was clicked; resolves to whether it is verified. */
   refreshVerification(): Promise<boolean>
-  /** Deletes the own account for good, after the password was entered again. */
-  deleteOwnAccount(userId: string, password: string): Promise<void>
+  /** Deletes the own account for good, after the password was entered again (or the provider confirmed). */
+  deleteOwnAccount(userId: string, password?: string): Promise<void>
   /** Try the app without an account: data stays on this device (see data/guest.ts). */
   startGuest(): void
   /** Ends the guest session and deletes its data from this device. */

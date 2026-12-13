@@ -3,6 +3,7 @@ import {
   EmailAuthProvider,
   createUserWithEmailAndPassword,
   deleteUser as deleteLogin,
+  getAdditionalUserInfo,
   inMemoryPersistence,
   initializeAuth,
   onAuthStateChanged,
@@ -18,7 +19,8 @@ import { Timestamp, collection, doc, serverTimestamp, type DocumentData, type Do
 // Reads and writes through the meter, which counts them in billed documents (lib/meteredFirestore.ts).
 import { addDoc, deleteDoc, getDoc, getDocs, onSnapshot, setDoc, updateDoc, writeBatch } from '../lib/meteredFirestore'
 import { getFirebase } from '../lib/firebase'
-import { isEmailLogin, isValidUsername, normalizeUsername } from '../lib/usernames'
+import { isEmailLogin, isValidUsername, normalizeUsername, suggestUsername } from '../lib/usernames'
+import { providerOf, reauthenticateWith, signInWith } from '../lib/signInProviders'
 import {
   DEFAULT_DUMBBELL_KG,
   DEFAULT_WEEKLY_GOAL_DAYS,
@@ -125,6 +127,21 @@ export function createFirestoreRepository(): GymflowRepository {
     return mapping.exists() ? (mapping.data().email as string) : null
   }
 
+  /**
+   * A free username for a first Google/Apple sign-in, from the name as the sign-up form suggests
+   * it; taken or too short, it gets a few digits. Checked against the mappings — the batch that
+   * claims it still fails cleanly if someone takes it in between.
+   */
+  async function freeUsername(displayName: string): Promise<string> {
+    const base = suggestUsername(displayName).slice(0, 15)
+    const stem = isValidUsername(base) ? base : 'athlet'
+    for (let attempt = 0; attempt < 6; attempt++) {
+      const candidate = attempt === 0 && isValidUsername(stem) ? stem : `${stem}${Math.floor(100 + Math.random() * 9900)}`
+      if (!(await usernameTaken(candidate))) return candidate
+    }
+    throw codeError('username-taken')
+  }
+
   return {
     mode: 'firebase',
 
@@ -167,6 +184,45 @@ export function createFirestoreRepository(): GymflowRepository {
       return uid
     },
 
+    async signInWithProvider(provider) {
+      const credential = await signInWith(auth, provider)
+      const login = credential.user
+      const isNew = getAdditionalUserInfo(credential)?.isNewUser ?? false
+      if ((await getDoc(userDoc(login.uid))).exists()) return { uid: login.uid, isNew: false }
+      // First sign-in: the account document and a username, in one batch, as the rules want them
+      // (the same document signUp writes). Until it lands, AuthProvider shows "loading", not
+      // "no access". The e-mail is the login's own — the rules compare it with the token's.
+      try {
+        if (!login.email) throw codeError('auth/missing-email')
+        const displayName = (login.displayName ?? '').trim() || login.email.split('@')[0]
+        const username = await freeUsername(displayName)
+        const batch = writeBatch(db)
+        batch.set(userDoc(login.uid), {
+          email: login.email,
+          username,
+          displayName,
+          role: 'user',
+          status: 'active',
+          weeklyGoalDays: DEFAULT_WEEKLY_GOAL_DAYS,
+          createdAt: serverTimestamp(),
+          createdBy: login.uid,
+          updatedAt: serverTimestamp(),
+          lastLoginAt: null,
+        })
+        batch.set(usernameDoc(username), { uid: login.uid, email: login.email })
+        await batch.commit()
+      } catch (error) {
+        // No login without an account: a login this sign-in created goes again, an older one
+        // (its document deleted by an admin) is only signed out.
+        if (isNew) await deleteLogin(login).catch(logError('rollback of new login'))
+        else await signOut(auth).catch(logError('sign-out after a failed setup'))
+        throw error
+      }
+      return { uid: login.uid, isNew: true }
+    },
+
+    currentProvider: () => providerOf(auth.currentUser),
+
     async sendVerificationEmail() {
       if (!auth.currentUser) throw codeError('auth/no-current-user')
       await sendEmailVerification(auth.currentUser)
@@ -180,10 +236,13 @@ export function createFirestoreRepository(): GymflowRepository {
 
     async deleteOwnAccount(userId, password) {
       const login = auth.currentUser
-      if (!login || login.uid !== userId || !login.email) throw codeError('auth/no-current-user')
+      if (!login || login.uid !== userId) throw codeError('auth/no-current-user')
       // Firebase deletes a login only after a recent sign-in; asking first also means nothing is
-      // deleted when the password is wrong.
-      await reauthenticateWithCredential(login, EmailAuthProvider.credential(login.email, password))
+      // deleted when the password is wrong. A Google/Apple account signs in with its provider again.
+      const provider = providerOf(login)
+      if (provider) await reauthenticateWith(login, provider)
+      else if (login.email && password) await reauthenticateWithCredential(login, EmailAuthProvider.credential(login.email, password))
+      else throw codeError('auth/missing-password')
       // Data first: once the account document is gone, the rules allow nothing anymore.
       for (const name of USER_SUBCOLLECTIONS) {
         const docs = (await getDocs(collection(db, COLLECTIONS.users, userId, name))).docs

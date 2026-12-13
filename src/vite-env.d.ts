@@ -11,4 +11,8 @@ interface ImportMetaEnv {
   readonly VITE_FIRESTORE_GUARD?: string
   /** '1': the billed-documents meter shows on window.__firestoreMeter (lib/meteredFirestore.ts). */
   readonly VITE_FIRESTORE_METER?: string
+  /** 'google,apple': the sign-in buttons (lib/signInProviders.ts); empty = none. */
+  readonly VITE_SIGN_IN_PROVIDERS?: string
+  /** '1' once the native sign-in plugin and GoogleService-Info.plist are in the iOS project. */
+  readonly VITE_NATIVE_SIGN_IN?: string
 }

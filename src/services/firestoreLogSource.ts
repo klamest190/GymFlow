@@ -30,7 +30,7 @@ export function firestoreLogSource(db: Firestore, logs: CollectionReference<Docu
       // A range on one field of the user's own subcollection: the automatic index covers it.
       // Strictly after, not at-or-after: every document of one commit carries the same stamp —
       // a guest's training imported at sign-up, 50 days in one batch — and `>=` fetched all of
-      // them again on every start (found by the cost test, e2e/cost/). A commit always arrives
+      // them again on every start (found by the cost test, e2e/emulator/). A commit always arrives
       // whole, so having seen its stamp means having seen all of it.
       const changed = since ? query(logs, where('updatedAt', '>', new Timestamp(since.seconds, since.nanoseconds))) : logs
       // Metadata changes included: when the server answers "nothing new", that answer is the only

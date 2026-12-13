@@ -7,6 +7,7 @@ import {
   restRemainingMs,
   type RestState,
 } from '../../lib/restTimer'
+import { hapticSuccess } from '../../hooks/useUi'
 import { playRestOver, unlockAudio } from '../../lib/sound'
 import { RestTimerContext, type RestTimerValue } from './restTimerContext'
 
@@ -53,7 +54,11 @@ export function RestTimerProvider({ children }: { children: ReactNode }) {
     if (!rest) return
     const remaining = restRemainingMs(rest, Date.now())
     const beep = window.setTimeout(() => {
-      if (document.visibilityState === 'visible' && -restRemainingMs(rest, Date.now()) < BEEP_WINDOW_MS) playRestOver()
+      if (document.visibilityState === 'visible' && -restRemainingMs(rest, Date.now()) < BEEP_WINDOW_MS) {
+        playRestOver()
+        // Felt as well as heard: with the iPhone on silent, or music in the ears, the tones are gone.
+        hapticSuccess()
+      }
     }, Math.max(0, remaining))
     const stale = window.setTimeout(() => setRest(null), Math.max(0, remaining + STALE_AFTER_END_MS))
     return () => {

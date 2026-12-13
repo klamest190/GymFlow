@@ -13,6 +13,7 @@ import { achievementText, messages } from '../../i18n'
 import { exerciseName } from '../../data/exercises'
 import { formatNumber } from '../../i18n/format'
 import { createThrottledSync } from '../../lib/throttledSync'
+import { hapticSuccess } from '../../hooks/useUi'
 
 /**
  * At most one mirror write per minute. One device settles after a single write, but two devices
@@ -85,7 +86,13 @@ export function GamificationProvider({ children }: { children: ReactNode }) {
     // No baseline yet means a first sync (e.g. an existing history): store it silently instead
     // of celebrating every level and achievement at once.
     const baseline = celebrated.current ?? stored
-    if (baseline) for (const event of detectProgressEvents(baseline, state)) celebrate(toast, event)
+    if (baseline) {
+      const events = detectProgressEvents(baseline, state)
+      // A reward is felt, not only read — once per batch: three achievements at once are one moment,
+      // not three buzzes in a row.
+      if (events.length > 0) hapticSuccess()
+      for (const event of events) celebrate(toast, event)
+    }
     celebrated.current = state
 
     if (stored && isSameState(stored, state)) {

@@ -171,3 +171,22 @@ export const haptic = (ms = 8) => {
       /* no haptics engine — nothing to feel */
     })
 }
+
+/**
+ * The system's "something finished" signal — the double tap iOS gives a completed payment or an
+ * unlocked phone, stronger and more distinct than any `haptic()` tick. For the moments that happen
+ * while the eyes are elsewhere: the rest is over, a level or an achievement is reached. In the
+ * browser a short double buzz where vibration exists.
+ */
+export const hapticSuccess = () => {
+  if (!Capacitor.isNativePlatform()) {
+    navigator.vibrate?.([30, 60, 30])
+    return
+  }
+  hapticsPlugin ??= import('@capacitor/haptics')
+  hapticsPlugin
+    .then(({ Haptics, NotificationType }) => Haptics.notification({ type: NotificationType.Success }))
+    .catch(() => {
+      /* no haptics engine — nothing to feel */
+    })
+}

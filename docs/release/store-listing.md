@@ -3,7 +3,7 @@
 The texts for App Store Connect, German (primary) and English. Every claim is
 checked against the app as of 2026-12-06: 36 exercises in the catalog, 8 of them
 free, Premium = all exercises, statistics, own templates and CSV export, as a
-subscription (monthly/yearly, optional lifetime). If a feature changes, change it
+subscription (monthly/yearly) and a lifetime purchase. If a feature changes, change it
 here too: App Review rejects a listing that promises more than the app does
 (guideline 2.3.1).
 
@@ -64,7 +64,7 @@ GYMFLOW PREMIUM
 • Eigene Vorlagen
 • Export als CSV
 
-Premium gibt es als Monats- oder Jahresabo. Abos verlängern sich automatisch, wenn du sie nicht spätestens 24 Stunden vor Ablauf in den Einstellungen deines Apple-Accounts kündigst. Premium gehört zu deinem GymFlow-Konto; „Käufe wiederherstellen“ holt es auf einem neuen Gerät zurück.
+Premium gibt es als Monats- oder Jahresabo oder als einmaligen Kauf (Lifetime). Abos verlängern sich automatisch, wenn du sie nicht spätestens 24 Stunden vor Ablauf in den Einstellungen deines Apple-Accounts kündigst. Premium gehört zu deinem GymFlow-Konto; „Käufe wiederherstellen“ holt es auf einem neuen Gerät zurück.
 
 OHNE KONTO AUSPROBIEREN
 Mit „Als Gast ausprobieren“ legst du sofort los. Dein Training bleibt dann nur auf diesem Gerät. Legst du später ein Konto an, kommt es mit.
@@ -123,7 +123,7 @@ GYMFLOW PREMIUM
 • Your own templates
 • CSV export
 
-Premium is available as a monthly or yearly subscription. Subscriptions renew automatically unless cancelled at least 24 hours before the end of the period in your Apple account settings. Premium belongs to your GymFlow account; "Restore purchases" brings it back on a new device.
+Premium is available as a monthly or yearly subscription or as a one-time purchase (lifetime). Subscriptions renew automatically unless cancelled at least 24 hours before the end of the period in your Apple account settings. Premium belongs to your GymFlow account; "Restore purchases" brings it back on a new device.
 
 TRY IT WITHOUT AN ACCOUNT
 Tap "Try it as a guest" to start right away. Your training then stays on this device only. Create an account later and it comes along.

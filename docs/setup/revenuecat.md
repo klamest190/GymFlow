@@ -10,16 +10,17 @@ and tax) in App Store Connect. Without them there is no product, no P8 key and n
 
 ## The values
 
-The product ids and prices below are a **proposal** (12.12.2026), following SentiaFlow's scheme;
-product ids cannot be changed or reused once created, so settle them before step 1.
+The product ids and prices below are **decided** (13.12.2026), following SentiaFlow's scheme;
+product ids cannot be changed or reused once created. Prices live only in App Store Connect — the
+paywall shows what the store returns, so nothing in the code changes with them.
 
 | What | Value |
 |---|---|
 | Bundle id | `com.karstenlamest.gymflow` |
 | Monthly | auto-renewable, `com.karstenlamest.gymflow.premium.monthly`, group `Premium` |
 | Annual | auto-renewable, `com.karstenlamest.gymflow.premium.yearly`, same group |
-| Lifetime (optional) | non-consumable, `com.karstenlamest.gymflow.premium.lifetime` |
-| Prices | to be decided |
+| Lifetime | non-consumable, `com.karstenlamest.gymflow.premium.lifetime` |
+| Prices (Germany, incl. VAT) | monthly **€3.99**, annual **€29.99** (37 % less than 12 × monthly), lifetime **€59.99** (two years of the annual) — mid-market between Hevy (~€2.99/€23.99/€75) and Strong (~€4.99/€29.99/€99) |
 | RevenueCat entitlement | `premium` (the code reads exactly this, `PREMIUM_ENTITLEMENT`) |
 | Offering | any id, marked **Current**, packages `$rc_monthly`, `$rc_annual`, `$rc_lifetime` |
 | Key | `VITE_REVENUECAT_IOS_KEY=appl_…` in `.env.local` |

@@ -44,7 +44,9 @@ Abhängigkeiten. Stand: 06.12.2026.
   (z. B. „GymFlow – Kurzhantel-Training“).
 - [ ] Neue App: Bundle-ID `com.karstenlamest.gymflow`, Sprachen Deutsch (primär) und Englisch,
   Kategorie **Health & Fitness**, Altersfreigabe 4+.
-- [ ] Produkte (Abos in einer Gruppe `Premium`, optional Lifetime als Non-Consumable).
+- [ ] Produkte (Preise entschieden am 13.12.2026, Details in [../setup/revenuecat.md](../setup/revenuecat.md)):
+  Monatsabo **3,99 €** und Jahresabo **29,99 €** in einer Gruppe `Premium`, Lifetime **59,99 €** als
+  Non-Consumable.
 - [ ] RevenueCat Schritt für Schritt mit allen Werten: [../setup/revenuecat.md](../setup/revenuecat.md).
   App, P8-Key, Berechtigung **`premium`**, Produkte, Offering als *Current*
   (Pakete `$rc_monthly`, `$rc_annual`, `$rc_lifetime`); `VITE_REVENUECAT_IOS_KEY` (`appl_…`) in `.env.local`.
@@ -56,6 +58,12 @@ Abhängigkeiten. Stand: 06.12.2026.
   das ist das kostenlose Personal Team, nach dem Beitritt zum Developer Program durch die neue Team-ID ersetzen.
 - [x] **iPad entschieden (11.12.): 1.0 nur fürs iPhone** (`TARGETED_DEVICE_FAMILY = 1`), also keine
   iPad-Screenshots und keine Prüfung auf dem iPad.
+  **Schalter (13.12.2026):** `npm run ipad:on` baut eine echte iPad-App zum
+  Ausprobieren (iPad oder iPad-Simulator), `npm run ipad:off` schaltet zurück,
+  `npm run ipad:status` zeigt den Stand. `npm run check:release` schlägt fehl,
+  solange er an ist, außer `IPAD_RELEASE=1` sagt, dass das iPad bewusst mitgeht
+  (dann: 13″-iPad-Screenshots und ein Test auf dem iPad). Ist eine Version mit
+  iPad draußen, können spätere sie nicht mehr streichen.
 - [ ] Optional Sentry: Projekt auf sentry.io anlegen, `VITE_SENTRY_DSN` in `.env.local` und Vercel.
 
 ## 5. Build und Upload

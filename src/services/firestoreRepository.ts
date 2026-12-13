@@ -14,22 +14,9 @@ import {
   signOut,
   type User,
 } from 'firebase/auth'
-import {
-  Timestamp,
-  addDoc,
-  collection,
-  deleteDoc,
-  doc,
-  getDoc,
-  getDocs,
-  onSnapshot,
-  serverTimestamp,
-  setDoc,
-  updateDoc,
-  writeBatch,
-  type DocumentData,
-  type DocumentSnapshot,
-} from 'firebase/firestore'
+import { Timestamp, collection, doc, serverTimestamp, type DocumentData, type DocumentSnapshot } from 'firebase/firestore'
+// Reads and writes through the meter, which counts them in billed documents (lib/meteredFirestore.ts).
+import { addDoc, deleteDoc, getDoc, getDocs, onSnapshot, setDoc, updateDoc, writeBatch } from '../lib/meteredFirestore'
 import { getFirebase } from '../lib/firebase'
 import { isEmailLogin, isValidUsername, normalizeUsername } from '../lib/usernames'
 import {

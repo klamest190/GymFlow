@@ -1,6 +1,7 @@
 import { initializeApp, type FirebaseApp } from 'firebase/app'
-import { browserLocalPersistence, indexedDBLocalPersistence, initializeAuth, type Auth } from 'firebase/auth'
+import { browserLocalPersistence, connectAuthEmulator, indexedDBLocalPersistence, initializeAuth, type Auth } from 'firebase/auth'
 import {
+  connectFirestoreEmulator,
   initializeFirestore,
   persistentLocalCache,
   persistentMultipleTabManager,
@@ -45,6 +46,12 @@ export function getFirebase() {
     // initializeAuth instead of getAuth: getAuth also bundles the popup/redirect sign-in code
     // (Google etc.), which GymFlow never uses with e-mail/password only.
     auth = initializeAuth(app, { persistence: [indexedDBLocalPersistence, browserLocalPersistence] })
+    // The cost test (e2e/cost/) runs the real Firestore code against the local emulators, with the
+    // real security rules; nothing else ever sets this.
+    if (import.meta.env.VITE_FIREBASE_EMULATOR === '1') {
+      connectFirestoreEmulator(db, '127.0.0.1', 8080)
+      connectAuthEmulator(auth, 'http://127.0.0.1:9099', { disableWarnings: true })
+    }
     // Firebase-sent e-mails (password reset) in the app language, kept in step when it changes.
     const firebaseAuth = auth
     firebaseAuth.languageCode = getLocale()

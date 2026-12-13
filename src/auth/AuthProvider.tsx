@@ -5,6 +5,7 @@ import { resetStoreUser } from '../services/purchases'
 import { repository } from '../services/repository'
 import type { AuthState, AuthUser, SignUpInput, UserProfile } from '../types/models'
 import { AuthContext, type AuthContextValue } from './authContext'
+import { forget as forgetBiometricSignIn } from '../lib/biometricSignIn'
 
 /**
  * Combines the Firebase Auth identity with the live `users/{uid}` account document:
@@ -80,6 +81,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [])
   const deleteOwnAccount = useCallback(async (userId: string, password: string) => {
     await repository.deleteOwnAccount(userId, password)
+    // The Keychain outlives the app's storage: Face ID must not offer a deleted account.
+    void forgetBiometricSignIn()
     void resetStoreUser()
   }, [])
   const startGuest = useCallback(() => repository.startGuest(), [])

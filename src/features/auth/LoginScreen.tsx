@@ -1,12 +1,14 @@
 import { AnimatePresence, m } from 'framer-motion'
-import { ArrowLeft, ArrowRight, AtSign, CircleUser, Eye, EyeOff, LoaderCircle, Lock, Mail, MailCheck, UserRound } from 'lucide-react'
+import { ArrowLeft, ArrowRight, AtSign, CircleUser, Eye, EyeOff, Fingerprint, LoaderCircle, Lock, Mail, MailCheck, ScanFace, UserRound } from 'lucide-react'
 import { lazy, Suspense, useEffect, useState, type FormEvent, type ReactNode } from 'react'
 import { useAuth } from '../../auth/authContext'
 import { authErrorMessage } from '../../auth/authErrors'
 import { Wordmark } from '../../components/ui/Wordmark'
 import { FREE_EXERCISE_IDS } from '../../data/guest'
+import { forget, probe, recall, remember, type BiometricState } from '../../lib/biometricSignIn'
 import { LEGAL_URLS } from '../../lib/legal'
 import { fade } from '../../lib/motion'
+import { haptic } from '../../hooks/useUi'
 import { isValidEmail, MIN_PASSWORD_LENGTH } from '../../lib/passwords'
 import { isValidUsername, normalizeUsername, suggestUsername } from '../../lib/usernames'
 import { repository } from '../../services/repository'
@@ -129,6 +131,16 @@ function LoginForm({ login, onLoginChange, onForgot }: { login: string; onLoginC
   const [showPassword, setShowPassword] = useState(false)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  // Face ID / Touch ID: what the device offers, and whether an earlier password sign-in stored
+  // its pair. Native only — in the browser it stays off.
+  const [biometric, setBiometric] = useState<BiometricState | null>(null)
+  useEffect(() => {
+    let live = true
+    void probe().then((state) => live && setBiometric(state))
+    return () => {
+      live = false
+    }
+  }, [])
 
   const submit = async (event: FormEvent) => {
     event.preventDefault()
@@ -137,8 +149,30 @@ function LoginForm({ login, onLoginChange, onForgot }: { login: string; onLoginC
     setError(null)
     try {
       await signIn(login, password)
-      // On success the AuthProvider switches to the app; nothing else to do here.
+      // Remembered only after it worked, and only where Face ID guards it. On success the
+      // AuthProvider switches to the app; nothing else to do here.
+      if (biometric?.available) void remember(login.trim(), password)
     } catch (signInError) {
+      setError(authErrorMessage(signInError))
+      setBusy(false)
+    }
+  }
+
+  const signInWithBiometrics = async () => {
+    if (busy) return
+    haptic(15)
+    setError(null)
+    const stored = await recall(t.auth.biometricReason)
+    // Cancelled at the system prompt: nothing to say.
+    if (!stored) return
+    setBusy(true)
+    try {
+      await signIn(stored.username, stored.password)
+    } catch (signInError) {
+      // The password changed elsewhere: the stored pair would only fail again.
+      void forget()
+      setBiometric((state) => state && { ...state, hasCredentials: false })
+      onLoginChange(stored.username)
       setError(authErrorMessage(signInError))
       setBusy(false)
     }
@@ -148,6 +182,23 @@ function LoginForm({ login, onLoginChange, onForgot }: { login: string; onLoginC
     <form onSubmit={submit} noValidate>
       <h1 className="headline text-[39px]">{t.auth.signIn}</h1>
       <p className="mt-1 text-[15px] text-muted">{t.auth.signInHint}</p>
+
+      {/* The one-tap way back in, above the fields: whoever set it up wants it first. */}
+      {biometric?.available && biometric.hasCredentials && (
+        <button
+          type="button"
+          onClick={signInWithBiometrics}
+          disabled={busy}
+          className="mt-7 flex w-full items-center justify-center gap-2 rounded-xl bg-fg py-4 text-[16px] font-semibold text-bg transition active:scale-[0.98] disabled:opacity-50"
+        >
+          {biometric.kind === 'faceId' ? <ScanFace className="size-5" /> : <Fingerprint className="size-5" />}
+          {biometric.kind === 'touchId'
+            ? t.auth.signInWithTouchId
+            : biometric.kind === 'fingerprint'
+              ? t.auth.signInWithFingerprint
+              : t.auth.signInWithFaceId}
+        </button>
+      )}
 
       <div className="mt-7 space-y-3">
         <LoginField value={login} onChange={onLoginChange} />

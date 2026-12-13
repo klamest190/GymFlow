@@ -12,14 +12,14 @@ import type { WorkoutLog } from '../types/models'
  * Now, per start:
  * 1. The history comes from the device's Firestore cache — free, and there offline as well.
  * 2. One live query asks only for logs stamped (`updatedAt`, a server timestamp every write sets)
- *    at or after the newest stamp this device has seen: usually one read, plus one per change.
+ *    after the newest stamp this device has seen: usually one read, plus one per change.
  * 3. Deletions do not show up in such a query, so once all own writes are through, one count
  *    query (one read per 1000 logs) compares the server's number with ours; if they differ —
  *    another device deleted a day, or the cache was cleared — everything is fetched once.
  * The first start on a device fetches everything, as before.
  *
  * Own writes are applied at once through `track`, not through the query: a write with a pending
- * server timestamp does not match `updatedAt >= …` locally, so the query alone would show a set
+ * server timestamp does not match `updatedAt > …` locally, so the query alone would show a set
  * only after the server confirmed it — never, during an offline training.
  *
  * Firestore stays behind `LogSource`, so this logic is tested without it (logSync.test.ts).
@@ -49,7 +49,7 @@ export interface LogSource {
   /** Every log the device's cache holds; empty when it holds none. */
   fromCache(): Promise<SourceLog[]>
   /**
-   * Live changes of the logs stamped at or after `since` — all logs when `since` is null. The
+   * Live changes of the logs stamped after `since` — all logs when `since` is null. The
    * first call lists the current result. `fromServer` is false while only the cache answered.
    */
   listen(since: ServerStamp | null, onChanges: (changes: LogChange[], fromServer: boolean) => void): () => void

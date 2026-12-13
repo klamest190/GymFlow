@@ -1,17 +1,6 @@
-import {
-  Timestamp,
-  getCountFromServer,
-  getDocsFromCache,
-  getDocsFromServer,
-  onSnapshot,
-  query,
-  waitForPendingWrites,
-  where,
-  type CollectionReference,
-  type DocumentData,
-  type Firestore,
-  type QueryDocumentSnapshot,
-} from 'firebase/firestore'
+import { Timestamp, query, where, type CollectionReference, type DocumentData, type Firestore, type QueryDocumentSnapshot } from 'firebase/firestore'
+// Reads through the meter, which counts them in billed documents (lib/meteredFirestore.ts).
+import { getCountFromServer, getDocsFromCache, getDocsFromServer, onSnapshot, waitForPendingWrites } from '../lib/meteredFirestore'
 import type { WorkoutLog } from '../types/models'
 import type { LogSource, ServerStamp, SourceLog } from './logSync'
 
@@ -39,7 +28,11 @@ export function firestoreLogSource(db: Firestore, logs: CollectionReference<Docu
     fromCache: async () => (await getDocsFromCache(logs)).docs.map(sourceLog),
     listen(since, onChanges) {
       // A range on one field of the user's own subcollection: the automatic index covers it.
-      const changed = since ? query(logs, where('updatedAt', '>=', new Timestamp(since.seconds, since.nanoseconds))) : logs
+      // Strictly after, not at-or-after: every document of one commit carries the same stamp —
+      // a guest's training imported at sign-up, 50 days in one batch — and `>=` fetched all of
+      // them again on every start (found by the cost test, e2e/cost/). A commit always arrives
+      // whole, so having seen its stamp means having seen all of it.
+      const changed = since ? query(logs, where('updatedAt', '>', new Timestamp(since.seconds, since.nanoseconds))) : logs
       // Metadata changes included: when the server answers "nothing new", that answer is the only
       // event that says the cache is current — and it is what starts the count check.
       return onSnapshot(

@@ -17,11 +17,13 @@
     "iphone:codegen": "playwright codegen -b webkit --device=\"iPhone 17 Pro\" http://localhost:5173",
     "screenshots": "playwright test --project=store",
     "test:report": "playwright show-report",
+    "test:perf": "playwright test -c playwright.perf.config.ts",
     "cap:sync": "npm run build && npx cap sync",
     "cap:ios": "npm run cap:sync && npx cap open ios",
     "cap:android": "npm run cap:sync && npx cap open android",
     "cap:run:android": "npm run cap:sync && npx cap run android",
     "cap:assets": "npx capacitor-assets generate --ios --android --iconBackgroundColor \"#0c1120\" --iconBackgroundColorDark \"#0c1120\" --splashBackgroundColor \"#0c1120\" --splashBackgroundColorDark \"#0c1120\"",
+    "test:sync": "npx firebase-tools emulators:exec --only firestore --project demo-gymflow \"npx vitest run src/services/firestoreLogSource.emulator.test.ts\"",
     "test:rules": "firebase emulators:exec --only firestore --project demo-gymflow \"node --test tests/firestore.rules.test.mjs\"",
     "check:release": "node scripts/check-release.mjs"
   },

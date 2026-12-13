@@ -31,3 +31,5 @@ service-account*.json
 dist-e2e
 test-results
 playwright-report
+dist-perf
+playwright-report-perf

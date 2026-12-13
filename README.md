@@ -67,12 +67,14 @@ Die Firebase-Web-Config liegt in `.env.local` (nicht im Git, Vorlage: `.env.exam
 npm test             # Unit-Tests (Vitest): XP & Level, Rekorde, Wochenrückblick, CSV, Körpergewicht, Statistik, Datum, Benutzernamen, Animationen
 npm run test:watch   # dasselbe im Watch-Modus
 npm run test:rules   # Security Rules gegen den Firestore-Emulator
+npm run test:sync    # Abgleich der Trainings gegen den Firestore-Emulator (services/logSync.ts)
 npm run test:e2e     # End-to-End-Tests (Playwright): die echte App im Browser, einmalig vorher: npx playwright install chromium webkit
 npm run test:iphone      # nur die iPhone-Projekte: iPhone 17 Pro und iPhone SE (WebKit)
 npm run test:iphone:ui   # dasselbe im UI-Modus: jeder Schritt mit Bild, zum Zuschauen und Lernen
 npm run test:report      # HTML-Bericht des letzten Laufs (mit Trace bei Fehlern)
 npm run iphone:preview   # von Hand durchklicken: WebKit als iPhone, gegen ein laufendes npm run dev
 npm run iphone:codegen   # wie iphone:preview, schreibt jeden Klick als Test-Code mit
+npm run test:perf        # Performance-Budgets auf dem ältesten unterstützten iPhone (iPhone 8, CPU gedrosselt), e2e/perf/
 npm run screenshots      # App-Store-Screenshots 6,9″ (1320 × 2868) nach docs/release/screenshots/
 ```
 
@@ -155,6 +157,7 @@ Das Farbschema (Hell/Dunkel/System) wird pro Gerät in `localStorage` gespeicher
 - *Voraggregierte `totals`/`muscleGroupReps`*: Dashboard-Charts lesen nur Zahlen und iterieren nicht über Sätze.
 - *Subcollection pro User*: Range-Queries (`date >= x && date <= y`) laufen auf einem Feld, brauchen also keinen Composite-Index, und die Rules hängen direkt am Pfad.
 - *Denormalisierte Übungsdaten in Einträgen* (Name, Muskeln): Die Historie bleibt korrekt, auch wenn eine Übung im Katalog später umbenannt wird.
+- **Trainings werden nur geändert nachgeladen** (`services/logSync.ts`, seit 13.12.2026): Eine einzige Abfrage hält die ganze Historie, Woche, 90 Tage und Jahr filtern die Bildschirme daraus (`hooks/useData.ts`); vorher waren es bis zu vier, jede einzeln abgerechnet. Beim Start kommt die Historie aus dem Gerätespeicher, vom Server nur, was seit dem letzten Abgleich einen neueren `updatedAt` hat (meist ein Lesezugriff statt einer pro Trainingstag). Gelöschte Tage findet danach eine Zählabfrage (ein Lesezugriff je 1000 Trainings); stimmt die Zahl nicht, wird einmal alles geladen. Eigene Einträge erscheinen sofort, auch offline. Geprüft ohne Firestore in `logSync.test.ts` und gegen den Emulator mit `npm run test:sync` (zwei Geräte: anlegen, löschen, abgleichen).
 - Offline-first über `persistentLocalCache`: Writes landen sofort lokal und synchronisieren, sobald wieder Empfang da ist. Auch nach einem Neustart ohne Netz sind die Daten da (IndexedDB), und die Warteschlange geht nicht verloren. Ohne Empfang zeigt ein schmales Band oben „Offline · dein Training bleibt auf dem Gerät“ (`components/layout/OfflineBanner.tsx`, über die `online`/`offline`-Events, wie SentiaFlow), danach kurz „Wieder online · wird abgeglichen“. Die Speicheranzeige im Tracker sagt offline „Auf dem Gerät“ statt endlos „Speichert“: Firestore bestätigt einen Write erst, wenn der Server ihn hat. Geprüft in `e2e/offline.spec.ts` (Demo-Modus; die Warteschlange selbst ist die des SDK). Anders als SentiaFlow braucht GymFlow keinen eigenen Ausgangskorb: Die Anmeldung läuft im JS-SDK (nur E-Mail/Passwort), also funktioniert dessen Offline-Cache auch im iPhone-WebView, mit Long Polling wie bei Vitae.
 
 ## Statistik

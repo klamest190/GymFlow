@@ -50,11 +50,12 @@ export const PlateStackIcon: TabIcon = (props) => (
   </Frame>
 )
 
-/** "Profil": head and shoulders. */
-export const ProfileIcon: TabIcon = (props) => (
+/** "Einstellungen": a gear, drawn as a plate with teeth so it belongs to the plate family above. */
+export const GearIcon: TabIcon = (props) => (
   <Frame {...props}>
-    <circle cx="12" cy="8.5" r="3.75" />
-    <path d="M4.5 20.5c.6-3.8 3.6-6.25 7.5-6.25s6.9 2.45 7.5 6.25" />
+    <circle cx="12" cy="12" r="3" />
+    <path d="M12 2.75v2.5M12 18.75v2.5M2.75 12h2.5M18.75 12h2.5M5.46 5.46l1.77 1.77M16.77 16.77l1.77 1.77M5.46 18.54l1.77-1.77M16.77 7.23l1.77-1.77" />
+    <circle cx="12" cy="12" r="6.75" />
   </Frame>
 )
 

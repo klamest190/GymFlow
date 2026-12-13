@@ -14,6 +14,7 @@ import { UserDetailSheet } from './UserDetailSheet'
 import { fade } from '../../lib/motion'
 import { messages, useT } from '../../i18n'
 import { dateFormat, relativeTimeFormat } from '../../i18n/format'
+import { BackLink } from '../../components/layout/PageTitle'
 
 type Filter = 'all' | 'active' | 'disabled'
 
@@ -65,6 +66,8 @@ export function AdminDashboard() {
     <div className="mx-auto max-w-6xl">
       <header className="flex items-end justify-between gap-4">
         <div>
+          {/* On a phone the user management is opened from the profile, and goes back there. */}
+          <BackLink />
           <h1 className="headline text-[39px] lg:text-[49px]">{a.title}</h1>
         </div>
         <button

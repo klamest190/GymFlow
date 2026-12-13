@@ -11,6 +11,7 @@ import { ExerciseProgress, PersonalRecords } from './ExerciseProgress'
 import { KpiTiles } from './KpiTiles'
 import { MuscleDistribution } from './MuscleDistribution'
 import { WeeklyChart } from './WeeklyChart'
+import { PageTitle } from '../../components/layout/PageTitle'
 
 const METRICS: Metric[] = ['reps', 'sets', 'volumeKg']
 
@@ -24,8 +25,11 @@ export function StatsDashboard() {
   return (
     <div className="mx-auto max-w-6xl">
       <header className="flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <h1 className="headline text-[39px] lg:text-[49px]">{t.stats.title}</h1>
+        {/* Full width on a phone, so the avatar sits at the screen's right edge above the switch. */}
+        <div className="w-full sm:w-auto">
+          <PageTitle>
+            <h1 className="headline text-[39px] lg:text-[49px]">{t.stats.title}</h1>
+          </PageTitle>
           <p className="mt-2 text-[15px] text-muted">{t.stats.period}</p>
         </div>
         <div className="w-full sm:w-72">

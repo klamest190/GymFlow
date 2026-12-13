@@ -25,6 +25,7 @@ import { ExerciseAnimation } from './animation/ExerciseAnimation'
 import { EXERCISE_ANIMATIONS } from './animation/poses'
 import { DifficultyMeter } from './DifficultyMeter'
 import { ExerciseDetailSheet } from './ExerciseDetailSheet'
+import { PageTitle } from '../../components/layout/PageTitle'
 
 const muscleOptions = (t: Messages): FilterOption<MuscleFilter>[] => [
   { value: 'all', label: t.exercises.allMuscles },
@@ -62,7 +63,9 @@ export function ExerciseCatalog() {
   return (
     <div className="mx-auto max-w-6xl">
       <header>
-        <h1 className="headline text-[39px] lg:text-[49px]">{t.exercises.title}</h1>
+        <PageTitle>
+          <h1 className="headline text-[39px] lg:text-[49px]">{t.exercises.title}</h1>
+        </PageTitle>
         <p className="mt-2 text-[15px] text-muted">
           {t.exercises.count(catalog.exercises.length, catalog.totalCount, catalog.isFiltered)}
           {!gate.isPremium && t.exercises.guestCount(FREE_EXERCISE_IDS.size)}

@@ -1,9 +1,10 @@
 import { AnimatePresence, m } from 'framer-motion'
 import { Dumbbell } from 'lucide-react'
-import { lazy, Suspense, useCallback, useEffect, useState } from 'react'
+import { lazy, Suspense, useCallback, useEffect, useMemo, useState } from 'react'
 import { useAuth, useSession } from './auth/authContext'
 import { AppShell } from './components/layout/AppShell'
-import type { TabId } from './components/layout/tabs'
+import { ShellNavContext, type ShellNav } from './components/layout/shellNav'
+import type { ScreenId, TabId } from './components/layout/tabs'
 import { LoginScreen } from './features/auth/LoginScreen'
 import { NoAccessScreen } from './features/auth/NoAccessScreen'
 import { GamificationProvider } from './features/gamification/GamificationProvider'
@@ -21,11 +22,13 @@ import { repository } from './services/repository'
 const TAB_MODULES = {
   exercises: () => import('./features/exercises/ExerciseCatalog'),
   stats: () => import('./features/stats/StatsDashboard'),
+  settings: () => import('./features/settings/SettingsPage'),
   profile: () => import('./features/profile/ProfilePage'),
   admin: () => import('./features/admin/AdminDashboard'),
 }
 const ExerciseCatalog = lazy(() => TAB_MODULES.exercises().then((m) => ({ default: m.ExerciseCatalog })))
 const StatsDashboard = lazy(() => TAB_MODULES.stats().then((m) => ({ default: m.StatsDashboard })))
+const SettingsPage = lazy(() => TAB_MODULES.settings().then((m) => ({ default: m.SettingsPage })))
 const ProfilePage = lazy(() => TAB_MODULES.profile().then((m) => ({ default: m.ProfilePage })))
 const AdminDashboard = lazy(() => TAB_MODULES.admin().then((m) => ({ default: m.AdminDashboard })))
 // Needed once per account, so it never weighs on the regular bundle.
@@ -68,9 +71,22 @@ export default function App() {
 
 function SignedInApp({ isAdmin }: { isAdmin: boolean }) {
   const { user, profile } = useSession()
-  const [tab, setTab] = useState<TabId>('today')
-  // A demoted admin must not stay on the admin tab.
-  const activeTab = tab === 'admin' && !isAdmin ? 'today' : tab
+  // The screens on top of each other: a tab at the bottom, the profile and the user management
+  // pushed over it. A tab tap starts a new stack; "Zurück" pops one.
+  const [stack, setStack] = useState<readonly ScreenId[]>(['today'])
+  const top = stack[stack.length - 1]
+  // A demoted admin must not stay on the user management.
+  const screen: ScreenId = top === 'admin' && !isAdmin ? 'today' : top
+  const showTab = useCallback((tab: TabId) => setStack([tab]), [])
+  const nav = useMemo<ShellNav>(
+    () => ({
+      // Pushed, but never twice: the sidebar's account block stays clickable on the profile.
+      openProfile: () => setStack((current) => (current.at(-1) === 'profile' ? current : [...current, 'profile'])),
+      openAdmin: () => setStack((current) => [...current, 'admin']),
+      back: stack.length > 1 ? () => setStack((current) => current.slice(0, -1)) : null,
+    }),
+    [stack.length],
+  )
   usePreloadTabs(isAdmin)
 
   // The tour shows until users/{uid}.onboardingCompletedAt is set, so it appears exactly once
@@ -96,15 +112,18 @@ function SignedInApp({ isAdmin }: { isAdmin: boolean }) {
       <PlanGateProvider>
       <OnboardingContext.Provider value={replayOnboarding}>
         <RestTimerProvider>
-          <AppShell tab={activeTab} onTabChange={setTab}>
-            <Suspense fallback={<TabSkeleton />}>
-              {activeTab === 'today' && <DailyTracker />}
-              {activeTab === 'exercises' && <ExerciseCatalog />}
-              {activeTab === 'stats' && <StatsTab />}
-              {activeTab === 'admin' && <AdminDashboard />}
-              {activeTab === 'profile' && <ProfilePage />}
-            </Suspense>
-          </AppShell>
+          <ShellNavContext.Provider value={nav}>
+            <AppShell screen={screen} onTabChange={showTab}>
+              <Suspense fallback={<TabSkeleton />}>
+                {screen === 'today' && <DailyTracker />}
+                {screen === 'exercises' && <ExerciseCatalog />}
+                {screen === 'stats' && <StatsTab />}
+                {screen === 'settings' && <SettingsPage />}
+                {screen === 'admin' && <AdminDashboard />}
+                {screen === 'profile' && <ProfilePage />}
+              </Suspense>
+            </AppShell>
+          </ShellNavContext.Provider>
         </RestTimerProvider>
         <Suspense fallback={null}>
           <AnimatePresence>{showOnboarding && <Onboarding key="onboarding" onDone={finishOnboarding} />}</AnimatePresence>

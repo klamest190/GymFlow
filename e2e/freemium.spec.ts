@@ -2,6 +2,11 @@ import { expect, test } from './fixtures.ts'
 import { addExercises, EMPTY_DAY, openApp, signIn, skipTour } from './helpers.ts'
 
 /** Fills the sign-up form (demo mode: no mail is sent, passwords aren't checked). */
+/** The profile is behind the avatar next to each page's title, not in the bar. */
+async function openProfile(page: import('./fixtures.ts').Page) {
+  await page.getByRole('main').getByRole('button', { name: 'Profil', exact: true }).click()
+}
+
 /** Sign-out is the last button on the profile and asks first (SignOutSection). */
 async function signOutFromProfile(page: import('./fixtures.ts').Page) {
   await page.getByRole('main').getByRole('button', { name: 'Abmelden' }).click()
@@ -46,7 +51,7 @@ test('a guest creates an account, keeps the training and meets the paywall', asy
   await expect(paywall).toBeHidden()
 
   // Soft e-mail verification: a reminder in the profile until confirmed.
-  await page.getByRole('navigation').getByRole('button', { name: 'Profil' }).click()
+  await openProfile(page)
   await expect(page.getByTestId('plan-card')).toContainText('Kostenloser Plan')
   const reminder = page.getByTestId('verify-email')
   await expect(reminder).toContainText('anna@example.com')
@@ -59,7 +64,7 @@ test('an admin grants Premium by hand, and a user deletes their own account', as
   // Demo mode: the first sign-in becomes the admin.
   await signIn(page)
   await skipTour(page)
-  await page.getByRole('navigation').getByRole('button', { name: 'Profil' }).click()
+  await openProfile(page)
   await signOutFromProfile(page)
 
   await page.getByRole('button', { name: 'Konto anlegen' }).click()
@@ -67,25 +72,28 @@ test('an admin grants Premium by hand, and a user deletes their own account', as
   await skipTour(page)
   await page.getByRole('navigation').getByRole('button', { name: /Statistik/ }).click()
   await expect(page.getByText('Dein Fortschritt auf einen Blick')).toBeVisible()
-  await page.getByRole('navigation').getByRole('button', { name: 'Profil' }).click()
+  await openProfile(page)
   await signOutFromProfile(page)
 
   // The admin switches Premium on.
   await signIn(page)
-  await page.getByRole('navigation').getByRole('button', { name: 'Admin' }).click()
+  // The user management has no cell in the phone's bar: it is reached through the profile.
+  await openProfile(page)
+  await page.getByRole('main').getByRole('button', { name: 'Nutzerverwaltung' }).click()
   await page.getByRole('main').getByText('Ben Becker').click()
   const detail = page.getByRole('dialog')
   await detail.getByRole('radio', { name: 'Premium' }).check()
   await expect(page.getByText('Premium freigeschaltet')).toBeVisible()
   await page.keyboard.press('Escape')
-  await page.getByRole('navigation').getByRole('button', { name: 'Profil' }).click()
+  // Back from the user management to the profile it was opened from.
+  await page.getByRole('main').getByRole('button', { name: 'Zurück' }).click()
   await signOutFromProfile(page)
 
   // Ben now has the stats, and can delete his account.
   await signIn(page, 'ben.becker')
   await page.getByRole('navigation').getByRole('button', { name: /Statistik/ }).click()
   await expect(page.getByText('Dein Fortschritt auf einen Blick')).toBeHidden()
-  await page.getByRole('navigation').getByRole('button', { name: 'Profil' }).click()
+  await openProfile(page)
   await expect(page.getByTestId('plan-card')).toContainText('Premium, freigeschaltet vom Admin')
   await page.getByRole('button', { name: /^Konto löschen/ }).click()
   const confirm = page.getByRole('dialog', { name: 'Konto endgültig löschen?' })

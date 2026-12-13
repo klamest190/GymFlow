@@ -11,7 +11,7 @@ Abhängigkeiten. Stand: 06.12.2026.
 - Datenschutz-Manifest `ios/App/App/PrivacyInfo.xcprivacy` (E-Mail, Name, Konto-ID, Kaufhistorie,
   Training, Körpergewicht, Absturzdaten; kein Tracking)
 - Selbst-Registrierung, weiche E-Mail-Bestätigung, Gast → Konto mit Datenübernahme
-- **Konto löschen in der App** (Richtlinie 5.1.1(v)): Profil → Konto → „Konto löschen“
+- **Konto löschen in der App** (Richtlinie 5.1.1(v)): Avatar oben rechts → Profil → Konto → „Konto löschen“
 - Paywall mit Preis, Verlängerungshinweis, „Käufe wiederherstellen“ und Links zu Nutzungsbedingungen
   und Datenschutz (Richtlinie 3.1.2), Premium aus der RevenueCat-Berechtigung (journalapp ADR 0005)
 - Kein Google-Login, also ist Sign in with Apple nicht nötig (Richtlinie 4.8)

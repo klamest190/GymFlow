@@ -19,7 +19,7 @@ test('a whole training: sign in, log sets, rest, reload, statistics', async ({ p
   await expect(page.getByRole('heading', { name: 'Heute', level: 1 })).toBeVisible()
   await addExercises(page, EMPTY_DAY, ['Bizeps Curls'])
 
-  // A new exercise comes with set 1 open, started from the dumbbell weight in the profile.
+  // A new exercise comes with set 1 open, started from the dumbbell weight in the settings.
   const curls = exerciseCard(page, 'Bizeps Curls')
   await expect(curls.getByRole('textbox', { name: 'Wiederholungen Satz 1' })).toHaveValue('10')
   await expect(curls.getByRole('textbox', { name: 'Gewicht je Hantel Satz 1' })).toHaveValue('5')

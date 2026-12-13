@@ -1,5 +1,5 @@
 import { AnimatePresence, m } from 'framer-motion'
-import { CalendarDays, CloudCheck, CloudOff, LayoutList, LoaderCircle, Lock, Plus } from 'lucide-react'
+import { CalendarDays, CloudCheck, CloudOff, HardDriveDownload, LayoutList, LoaderCircle, Lock, Plus } from 'lucide-react'
 import { useMemo, useRef, useState } from 'react'
 import { exerciseName, getExercise, getExercises } from '../../data/exercises'
 import { Loadable } from '../../components/ui/Loadable'
@@ -26,6 +26,8 @@ import { TemplateSheet } from './TemplateSheet'
 import { WeekStrip } from './WeekStrip'
 import { WeeklyRecapCard } from './WeeklyRecapCard'
 import { useT } from '../../i18n'
+import { PageTitle } from '../../components/layout/PageTitle'
+import { useOnline } from '../../hooks/useOnline'
 
 /**
  * Daily Workout Tracker: pick a day (today or any past day), add exercises from
@@ -263,9 +265,33 @@ function TrackerHeader({ date, onDateChange, syncState }: { date: DateKey; onDat
   const t = useT()
 
   return (
-    // The day's name; the week below shows month and date, and the theme lives in the profile.
-    <header className="flex items-center justify-between gap-4">
-      <div className="min-w-0">
+    // The day's name; the week below shows month and date, and the theme lives in the settings.
+    <header>
+      <PageTitle
+        trailing={
+          <>
+            <SyncBadge state={syncState} />
+            <button
+              type="button"
+              onClick={() => dateInput.current?.showPicker()}
+              className="relative grid size-10 place-items-center rounded-xl bg-sunken text-muted transition hover:text-fg active:scale-90"
+              aria-label={t.tracker.pickDate}
+            >
+              <CalendarDays className="size-4.5" />
+              <input
+                ref={dateInput}
+                type="date"
+                max={todayKey()}
+                value={date}
+                onChange={(event) => event.target.value && onDateChange(event.target.value)}
+                className="pointer-events-none absolute inset-0 opacity-0"
+                tabIndex={-1}
+                aria-hidden
+              />
+            </button>
+          </>
+        }
+      >
         <AnimatePresence mode="wait" initial={false}>
           <m.h1
             key={date}
@@ -278,36 +304,20 @@ function TrackerHeader({ date, onDateChange, syncState }: { date: DateKey; onDat
             {relativeDayLabel(date)}
           </m.h1>
         </AnimatePresence>
-      </div>
-      <div className="flex shrink-0 items-center gap-2">
-        <SyncBadge state={syncState} />
-        <button
-          type="button"
-          onClick={() => dateInput.current?.showPicker()}
-          className="relative grid size-10 place-items-center rounded-xl bg-sunken text-muted transition hover:text-fg active:scale-90"
-          aria-label={t.tracker.pickDate}
-        >
-          <CalendarDays className="size-4.5" />
-          <input
-            ref={dateInput}
-            type="date"
-            max={todayKey()}
-            value={date}
-            onChange={(event) => event.target.value && onDateChange(event.target.value)}
-            className="pointer-events-none absolute inset-0 opacity-0"
-            tabIndex={-1}
-            aria-hidden
-          />
-        </button>
-      </div>
+      </PageTitle>
     </header>
   )
 }
 
-function SyncBadge({ state }: { state: SyncState }) {
+function SyncBadge({ state: saveState }: { state: SyncState }) {
   const t = useT()
+  const online = useOnline()
+  // Offline, a save waits for the server's answer until there is reception again; the set itself
+  // is already on the device. Say that, instead of a spinner that turns for the whole session.
+  const state = !online && (saveState === 'pending' || saveState === 'saving') ? 'offline' : saveState
   if (state === 'idle') return null
   const config = {
+    offline: { icon: HardDriveDownload, label: t.tracker.sync.offline, spin: false },
     pending: { icon: LoaderCircle, label: t.tracker.sync.pending, spin: true },
     saving: { icon: LoaderCircle, label: t.tracker.sync.saving, spin: true },
     saved: { icon: CloudCheck, label: t.tracker.sync.saved, spin: false },

@@ -2,6 +2,7 @@ import { Lock, Sparkles } from 'lucide-react'
 import { PremiumUnlocks, UnlockList, UpgradeActions } from './PlanGateProvider'
 import { usePlanGate } from './planGate'
 import { useT } from '../../i18n'
+import { PageTitle } from '../../components/layout/PageTitle'
 
 /** Height of each bar in the decorative chart, in percent. */
 const PREVIEW_BARS = [34, 52, 41, 66, 58, 74, 49, 82, 70, 88, 63, 95]
@@ -13,7 +14,9 @@ export function LockedStats() {
   return (
     <div className="mx-auto max-w-3xl">
       <header>
-        <h1 className="headline text-[39px] lg:text-[49px]">{t.guest.statsTitle}</h1>
+        <PageTitle>
+          <h1 className="headline text-[39px] lg:text-[49px]">{t.guest.statsTitle}</h1>
+        </PageTitle>
         <p className="mt-2 text-[15px] text-muted">{t.guest.withAccount}</p>
       </header>
 

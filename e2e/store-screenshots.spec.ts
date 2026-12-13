@@ -129,7 +129,7 @@ for (const locale of ['de', 'en'] as const) {
     await page.waitForTimeout(1_000)
     await shoot(page, locale, '04-statistics')
 
-    await nav.getByRole('button', { name: t.profile }).click()
+    await page.getByRole('main').getByRole('button', { name: t.profile, exact: true }).click()
     // The plan card reads "granted by the admin" for a granted account; a buyer reads "Premium
     // active", and that is what the picture shows.
     await page.getByText(t.granted).evaluate((el, text) => (el.textContent = text), t.active)

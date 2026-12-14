@@ -275,7 +275,7 @@ export function WaveRun({
     // Exactly one screen high: the figure gives way, so the buttons below never need scrolling.
     <div className="flex h-dvh flex-col">
       <header className="px-5 pt-[calc(env(safe-area-inset-top)+20px)]">
-        <h2 className="headline truncate text-[31px]">{title}</h2>
+        <h2 className="headline line-clamp-2 hyphens-auto text-[31px]">{title}</h2>
         <p className="mt-1.5 text-[15px] font-medium text-muted">
           {t.tracker.set(number)}, {tempoText(plan, t.tracker)}
         </p>

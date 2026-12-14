@@ -10,6 +10,7 @@ import {
 import { hapticSuccess } from '../../hooks/useUi'
 import { playRestOver, unlockAudio } from '../../lib/sound'
 import { RestTimerContext, type RestTimerValue } from './restTimerContext'
+import { useRestNotification } from './restNotification'
 
 const REST_KEY = 'gymflow:rest'
 const REST_SECONDS_KEY = 'gymflow:restSeconds'
@@ -68,6 +69,7 @@ export function RestTimerProvider({ children }: { children: ReactNode }) {
   }, [rest])
 
   useWakeLockDuringRest(rest)
+  useRestNotification(rest)
 
   const setRestSeconds = useCallback((seconds: number) => {
     const next = clampRestSeconds(seconds)

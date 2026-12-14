@@ -148,7 +148,7 @@ export function ExerciseEntryCard({ entry, exercise, previous, fallback, onChang
         <span aria-hidden className={`absolute left-5 top-0 h-1.5 w-14 rounded-b-full ${MUSCLE_GROUP_TINTS[entry.primaryMuscle]}`} />
         <header className="flex items-start gap-2">
           <div className="min-w-0 flex-1">
-            <h3 className="headline truncate text-[25px]">{exerciseName(entry.exerciseId, entry.exerciseName)}</h3>
+            <h3 className="headline line-clamp-2 hyphens-auto text-[25px]">{exerciseName(entry.exerciseId, entry.exerciseName)}</h3>
             <p className="mt-1.5 flex items-center gap-1.5 text-[13px] font-medium text-muted">
               <span className={`size-2 rounded-full ${MUSCLE_GROUP_TINTS[entry.primaryMuscle]}`} />
               {t.catalog.muscles[entry.primaryMuscle]}

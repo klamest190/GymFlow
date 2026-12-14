@@ -1,6 +1,6 @@
 import { buildWorkoutLog, createEntry, createSet } from '../src/lib/workoutMath.ts'
 import { getExercise } from '../src/data/exercises.ts'
-import { addDays, todayKey } from '../src/lib/dates.ts'
+import { addDays, startOfWeek, toDateKey } from '../src/lib/dates.ts'
 import type { Locale } from '../src/i18n/locale.ts'
 import type { WorkoutLog } from '../src/types/models.ts'
 import { expect, test, type Page } from './fixtures.ts'
@@ -12,12 +12,24 @@ import { openApp, signIn, skipTour } from './helpers.ts'
 // The pictures land in docs/release/screenshots/<language>/, ready to upload.
 //
 // The training history is written straight into the demo mode's localStorage (the same records
-// the app writes, built with the app's own `buildWorkoutLog`), so the statistics have five weeks
-// to show without clicking through five weeks.
+// the app writes, built with the app's own `buildWorkoutLog`), so the statistics have twelve weeks
+// to show without clicking through twelve weeks.
+//
+// The browser's clock starts on a Saturday (`NOW`). With the real date, the
+// pictures changed with the weekday they were made on: on a Monday the week read "1 / 3" and every
+// trend "−67 %", today's half-done workout against last Monday's full one. On the Saturday the
+// week's three workouts are done and today's is a fourth on top, so the week reads as it should
+// for an app that wants to be opened: goal reached, the numbers up.
 
 const OUT = 'docs/release/screenshots'
 
-/** Five weeks of a dumbbell routine at home, three days a week, the weights slowly going up. */
+/** Saturday morning, 12.12.2026: the browser's (and these records') today. */
+const NOW = new Date(2026, 11, 12, 10, 0)
+const TODAY = toDateKey(NOW)
+/** Weeks of history before the current one: with it, the twelve columns of the weekly chart. */
+const WEEKS = 11
+
+/** A dumbbell routine at home, Monday, Wednesday and Friday, the weights slowly going up. */
 const ROUTINE: { exerciseId: string; reps: number; startKg: number | null }[][] = [
   [
     { exerciseId: 'bicep-curls', reps: 10, startKg: 8 },
@@ -37,22 +49,23 @@ const ROUTINE: { exerciseId: string; reps: number; startKg: number | null }[][] 
 ]
 
 function history(userId: string, locale: Locale): WorkoutLog[] {
-  const today = todayKey()
+  const today = TODAY
+  const monday = startOfWeek(today)
   const logs: WorkoutLog[] = []
-  for (let week = 5; week >= 1; week--) {
+  for (let week = WEEKS; week >= 0; week--) {
     ROUTINE.forEach((day, index) => {
-      const date = addDays(today, -week * 7 + index * 2)
-      const progress = 5 - week
+      const date = addDays(monday, -week * 7 + index * 2)
+      const progress = WEEKS - week
       const entries = day.map(({ exerciseId, reps, startKg }, position) => {
         const entry = createEntry(getExercise(exerciseId, locale)!, position)
-        const kg = startKg === null ? null : startKg + Math.floor(progress / 2)
+        const kg = startKg === null ? null : startKg + Math.floor(progress / 3)
         entry.sets = [createSet(reps, kg), createSet(reps, kg), createSet(reps - 2, kg)]
         return entry
       })
       logs.push(buildWorkoutLog(userId, date, entries, null))
     })
   }
-  // Today: two exercises under way, the third one planned.
+  // Today, Saturday, an extra workout: two exercises under way, the third one planned.
   const curls = createEntry(getExercise('bicep-curls', locale)!, 0)
   curls.sets = [createSet(10, 10), createSet(10, 10)]
   const press = createEntry(getExercise('military-press', locale)!, 1)
@@ -64,6 +77,10 @@ function history(userId: string, locale: Locale): WorkoutLog[] {
 
 /** Signs in to the demo mode and turns the account into a Premium member with five weeks behind. */
 async function seed(page: Page, locale: Locale) {
+  // The clock starts on the Saturday and runs on from there, so timers and animations behave
+  // as on a phone.
+  await page.clock.install({ time: NOW })
+  await page.clock.resume()
   await openApp(page)
   await signIn(page, locale === 'de' ? 'Anna' : 'Emma')
   await skipTour(page)
@@ -104,6 +121,8 @@ const LABELS = {
 
 for (const locale of ['de', 'en'] as const) {
   test(`store screenshots (${locale})`, async ({ page }) => {
+    // Twelve weeks of history take longer to import and draw than the default 30 s allow.
+    test.setTimeout(90_000)
     const t = LABELS[locale]
     await seed(page, locale)
     const nav = page.getByRole('navigation')
@@ -111,6 +130,11 @@ for (const locale of ['de', 'en'] as const) {
     // The third set of the curls is up next: the card shows it ready to tick off.
     await nav.getByRole('button', { name: t.today }).click()
     await page.getByRole('button', { name: t.addSet }).first().click()
+    // The picture starts at the heading of the list, not wherever opening the set scrolled to:
+    // a cut-off card at the top edge read as a broken page.
+    await page
+      .getByRole('heading', { name: new RegExp(`^${t.exercises}`) })
+      .evaluate((heading) => window.scrollTo({ top: heading.getBoundingClientRect().top + window.scrollY - 28 }))
     await shoot(page, locale, '01-today')
 
     await page.getByRole('button', { name: t.wave }).first().click()

@@ -43,11 +43,12 @@ export const tracker = define(
     logSetLabel: (number: number) => `Satz ${number} abhaken`,
     logSet: 'Satz abhaken',
 
-    // Training wave
+    // Training at tempo (the "wave" in the code). Named by what it does since 14.12.2026: "Welle
+    // starten" did not say what would happen.
     lift: (seconds: number) => `${seconds} s heben`,
     lower: (seconds: number) => `${seconds} s senken`,
-    waveFigure: (exercise: string) => `${exercise} im Tempo der Welle`,
-    startWave: 'Welle starten',
+    waveFigure: (exercise: string) => `${exercise} im vorgegebenen Tempo`,
+    startWave: 'Im Tempo trainieren',
     startsIn: 'Start in Sekunden',
     startNow: 'Jetzt starten',
     repOf: (rep: number, reps: number) => `Wiederholung ${rep} von ${reps}`,
@@ -182,8 +183,8 @@ export const tracker = define(
 
     lift: (seconds: number) => `${seconds} s up`,
     lower: (seconds: number) => `${seconds} s down`,
-    waveFigure: (exercise: string) => `${exercise} at the pace of the wave`,
-    startWave: 'Start wave',
+    waveFigure: (exercise: string) => `${exercise} at the set tempo`,
+    startWave: 'Train at tempo',
     startsIn: 'Starts in seconds',
     startNow: 'Start now',
     repOf: (rep: number, reps: number) => `Rep ${rep} of ${reps}`,

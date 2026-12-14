@@ -65,9 +65,9 @@ export const profile = define(
     restTime: 'Pausenzeit',
     restTimeText: 'Startet nach jedem abgehakten Satz. Während der Pause änderst du sie mit ±15 Sekunden.',
     restTimeSeconds: 'Pausenzeit in Sekunden',
-    wave: 'Trainingswelle',
+    wave: 'Trainingstempo',
     waveText:
-      'So viele Sekunden gibt die Welle fürs Heben und fürs Senken vor. Langsamer senken als heben ist sinnvoll, für Maximalkraft 1 Sekunde heben.',
+      'So viele Sekunden dauern Heben und Senken, wenn du im Tempo trainierst. Langsamer senken als heben ist sinnvoll, für Maximalkraft 1 Sekunde heben.',
     lift: 'Heben',
     lower: 'Senken',
     inSeconds: (label: string) => `${label} in Sekunden`,
@@ -168,9 +168,9 @@ export const profile = define(
     restTime: 'Rest time',
     restTimeText: 'Starts after every logged set. During the rest you change it by ±15 seconds.',
     restTimeSeconds: 'Rest time in seconds',
-    wave: 'Training wave',
+    wave: 'Training tempo',
     waveText:
-      'How many seconds the wave gives you to lift and to lower. Lowering slower than lifting makes sense; for maximum strength, lift in 1 second.',
+      'How many seconds lifting and lowering take when you train at tempo. Lowering slower than lifting makes sense; for maximum strength, lift in 1 second.',
     lift: 'Lift',
     lower: 'Lower',
     inSeconds: (label: string) => `${label} in seconds`,

@@ -115,8 +115,8 @@ async function shoot(page: Page, locale: Locale, name: string) {
 }
 
 const LABELS = {
-  de: { today: 'Heute', exercises: 'Übungen', stats: 'Statistik', profile: 'Profil', addSet: 'Satz hinzufügen', wave: 'Welle starten', granted: 'Premium, freigeschaltet vom Admin', active: 'Premium aktiv', setMode: /^Satz-Modus/ },
-  en: { today: 'Today', exercises: 'Exercises', stats: 'Stats', profile: 'Profile', addSet: 'Add set', wave: 'Start wave', granted: 'Premium, granted by the admin', active: 'Premium active', setMode: /^Set mode/ },
+  de: { today: 'Heute', exercises: 'Übungen', stats: 'Statistik', profile: 'Profil', addSet: 'Satz hinzufügen', wave: 'Im Tempo trainieren', granted: 'Premium, freigeschaltet vom Admin', active: 'Premium aktiv', setMode: /^Satz-Modus/ },
+  en: { today: 'Today', exercises: 'Exercises', stats: 'Stats', profile: 'Profile', addSet: 'Add set', wave: 'Train at tempo', granted: 'Premium, granted by the admin', active: 'Premium active', setMode: /^Set mode/ },
 } as const
 
 for (const locale of ['de', 'en'] as const) {

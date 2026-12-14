@@ -12,7 +12,7 @@ export const MIN_TEMPO_SECONDS = 1
 /** Slower than this per phase and a repetition gets into the very slow range that builds less muscle. */
 export const MAX_TEMPO_SECONDS = 6
 /**
- * Time to put the phone down, pick up the dumbbells and get into position between "Welle starten"
+ * Time to put the phone down, pick up the dumbbells and get into position between "Im Tempo trainieren"
  * and the first repetition. Whoever is ready sooner starts at once with "Jetzt starten".
  */
 export const COUNTDOWN_SECONDS = 10
@@ -70,7 +70,7 @@ export function waveHeight(plan: WavePlan, seconds: number): number {
   return plan.lowersFirst ? 1 - away : away
 }
 
-/** What is happening `elapsedMs` after "Welle starten" (the countdown comes first). */
+/** What is happening `elapsedMs` after "Im Tempo trainieren" (the countdown comes first). */
 export function waveMoment(plan: WavePlan, elapsedMs: number): WaveMoment {
   const seconds = elapsedMs / 1000 - COUNTDOWN_SECONDS
   if (seconds < 0) return { phase: 'countdown', secondsLeft: Math.ceil(-seconds) }
@@ -81,7 +81,7 @@ export function waveMoment(plan: WavePlan, elapsedMs: number): WaveMoment {
   return { phase: inFirstHalf === plan.lowersFirst ? 'lower' : 'lift', rep: Math.floor(seconds / period) + 1 }
 }
 
-/** Repetitions finished `elapsedMs` after "Welle starten". */
+/** Repetitions finished `elapsedMs` after "Im Tempo trainieren". */
 export function completedReps(plan: WavePlan, elapsedMs: number): number {
   const seconds = elapsedMs / 1000 - COUNTDOWN_SECONDS
   return Math.min(plan.reps, Math.max(0, Math.floor(seconds / repSeconds(plan.tempo))))

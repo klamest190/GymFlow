@@ -182,6 +182,7 @@ iPhone-Tests auch als iPhone SE (`npm run test:iphone`, `npm run test:iphone:ui`
 - **Keine Steigerungsziele** (entschieden am 31.10.): Die App zeigt das letzte Mal und übernimmt dessen Werte, gibt aber kein „Ziel: +1“ vor.
 - **Pausenzeit eine für alles, pro Gerät** (entschieden am 31.10.): in `localStorage` wie das Farbschema, keine Rules-Änderung. Timer nur für heute, nicht beim Nachtragen.
 - **Design „Eisen“ statt Neongrün mit Glas** (entschieden am 25.10.): Das alte Design war sauber gebaut, sah aber aus wie viele generierte Apps. Die neue Identität kommt aus der Welt der Hantelscheiben. Verworfen: Lime behalten und nur entrümpeln („Evolution“), und ein Papier-Trainingsheft (zu weit weg vom Studio).
+- **„Im Tempo trainieren“ statt „Welle starten“** (entschieden am 14.12.): Der Knopf sagt, was passiert; die Einstellung heißt „Trainingstempo“. Im Code und in der Darstellung (Punkt auf der Wellenlinie) bleibt es die Welle (`TrainingWave`, `tempoWave.ts`).
 
 ## Design-Regeln
 

@@ -28,7 +28,7 @@ GymFlow – Kurzhantel-Training
 Training loggen, Erfolge sehen
 
 **Werbetext** (can be changed without a new review)
-Training mit Kurzhanteln zu Hause: Sätze mit einem Tipp abhaken, Pausen-Timer, Tempo-Welle und 3D-Übungsfiguren. Kostenlos starten, ohne Konto.
+Training mit Kurzhanteln zu Hause: Sätze mit einem Tipp abhaken, Pausen-Timer, Training im Tempo und 3D-Übungsfiguren. Kostenlos starten, ohne Konto.
 
 **Schlüsselwörter**
 Fitness,Workout,Hanteln,Krafttraining,Home,Gym,Tracker,Sätze,Wiederholungen,Pause,Timer,Muskel
@@ -41,7 +41,7 @@ IM TRAINING
 • Sätze mit einem Tipp abhaken, Wiederholungen und Gewicht mit + und −
 • „Letztes Mal“ zeigt dir bei jeder Übung, was du beim letzten Training geschafft hast
 • Pausen-Timer nach jedem Satz
-• Satz-Modus mit Tempo-Welle: GymFlow zählt die Wiederholungen im Takt (heben, senken) und sagt dir, worauf es bei der Ausführung ankommt
+• Satz-Modus mit Tempo-Vorgabe: GymFlow zählt die Wiederholungen im Takt (heben, senken) und sagt dir, worauf es bei der Ausführung ankommt
 
 ÜBUNGEN
 • 36 Übungen für Kurzhanteln und das eigene Körpergewicht
@@ -87,7 +87,7 @@ GymFlow – Dumbbell Workouts
 Log sets, see your progress
 
 **Promotional text**
-Dumbbell training at home: tick off sets with one tap, rest timer, tempo wave and 3D exercise figures. Start for free, no account needed.
+Dumbbell training at home: tick off sets with one tap, rest timer, training at tempo and 3D exercise figures. Start for free, no account needed.
 
 **Keywords**
 fitness,workout,gym,strength,home,tracker,sets,reps,rest,timer,muscle,training,log,weights
@@ -100,7 +100,7 @@ DURING THE WORKOUT
 • Tick off sets with one tap, adjust reps and weight with + and −
 • "Last time" shows what you managed in your previous session for every exercise
 • Rest timer after every set
-• Set mode with a tempo wave: GymFlow counts the reps in rhythm (lift, lower) and tells you what matters for good form
+• Set mode with a set tempo: GymFlow counts the reps in rhythm (lift, lower) and tells you what matters for good form
 
 EXERCISES
 • 36 exercises for dumbbells and body weight

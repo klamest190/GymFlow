@@ -211,7 +211,7 @@ export function WaveRun({
   /** Shows its figure doing each repetition together with the wave. */
   exercise?: WaveExercise
   number: number
-  /** `Date.now()` of the tap on "Welle starten". */
+  /** `Date.now()` of the tap on "Im Tempo trainieren". */
   startedAt: number
   onFinish: () => void
   onStop: (completedReps: number) => void

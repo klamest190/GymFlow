@@ -62,7 +62,7 @@ export function ExerciseEntryCard({ entry, exercise, previous, fallback, onChang
   const deleteOpacity = useTransform(dragX, [-140, -40, 0], [1, 0.4, 0])
   const deleteScale = useTransform(dragX, [-140, -40], [1, 0.6])
 
-  // When "Welle starten" was tapped for the open set; the wave runs in the set mode from then on.
+  // When "Im Tempo trainieren" was tapped for the open set; the wave runs in the set mode from then on.
   const [waveStartedAt, setWaveStartedAt] = useState<number | null>(null)
   // After a set done with the wave, the set mode stays open for the rest and the next set.
   const [afterSet, setAfterSet] = useState<{ number: number; values: SetValues; next: SetValues } | null>(null)

@@ -4,6 +4,7 @@ import { useSession } from '../../auth/authContext'
 import { useToast, type ShowToast } from '../../components/ui/toastContext'
 import { useAllLogs } from '../../hooks/useData'
 import { useToday } from '../../hooks/useToday'
+import { maybeRequestReview } from '../../lib/appReview'
 import { detectNewRecords, formatRecordValue, personalRecords, type PersonalRecord } from '../../lib/records'
 import { detectProgressEvents, evaluateProgress, isSameState, type ProgressEvent } from '../../services/gamificationService'
 import { repository } from '../../services/repository'
@@ -90,7 +91,10 @@ export function GamificationProvider({ children }: { children: ReactNode }) {
       const events = detectProgressEvents(baseline, state)
       // A reward is felt, not only read — once per batch: three achievements at once are one moment,
       // not three buzzes in a row.
-      if (events.length > 0) hapticSuccess()
+      if (events.length > 0) {
+        hapticSuccess()
+        void maybeRequestReview(logs.length)
+      }
       for (const event of events) celebrate(toast, event)
     }
     celebrated.current = state
@@ -100,7 +104,7 @@ export function GamificationProvider({ children }: { children: ReactNode }) {
       return
     }
     sync.push(state)
-  }, [evaluation, stored, toast, sync])
+  }, [evaluation, stored, toast, sync, logs.length])
 
   const value = useMemo(() => (evaluation ? { ...evaluation, logs } : null), [evaluation, logs])
   return <GamificationContext.Provider value={value}>{children}</GamificationContext.Provider>

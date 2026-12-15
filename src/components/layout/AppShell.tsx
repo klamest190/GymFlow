@@ -13,6 +13,7 @@ import { useShellNav } from './shellNav'
 import { BAR_TABS, sidebarTabsFor, type ScreenId, type TabId } from './tabs'
 import { snap } from '../../lib/motion'
 import { useT } from '../../i18n'
+import { usePlanGate } from '../../features/plan/planGate'
 
 interface AppShellProps {
   screen: ScreenId
@@ -55,6 +56,7 @@ export function AppShell({ screen, onTabChange, children }: AppShellProps) {
 function Sidebar({ screen, onTabChange }: Omit<AppShellProps, 'children'>) {
   const { isDark, toggle } = useTheme()
   const { profile, isAdmin, isGuest } = useSession()
+  const { isPremium } = usePlanGate()
   const { openProfile } = useShellNav()
   const t = useT()
 
@@ -85,7 +87,7 @@ function Sidebar({ screen, onTabChange }: Omit<AppShellProps, 'children'>) {
               )}
               <Icon className="size-5" strokeWidth={active ? 2.5 : 2} />
               {t.shell.tabs[id]}
-              {isGuest && id === 'stats' && <Lock className="ml-auto size-3.5 text-muted" aria-label={t.shell.locked} />}
+              {!isPremium && id === 'stats' && <Lock className="ml-auto size-3.5 text-muted" aria-label={t.shell.locked} />}
             </button>
           )
         })}
@@ -126,7 +128,7 @@ function Sidebar({ screen, onTabChange }: Omit<AppShellProps, 'children'>) {
 }
 
 function TabBar({ screen, onTabChange }: Omit<AppShellProps, 'children'>) {
-  const { isGuest } = useSession()
+  const { isPremium } = usePlanGate()
   const t = useT()
   return (
     // A band across the screen's foot (13.12.2026), square-edged and flush — the gym's own shape,
@@ -165,7 +167,7 @@ function TabBar({ screen, onTabChange }: Omit<AppShellProps, 'children'>) {
               )}
               <m.span whileTap={{ scale: 0.85 }} className="relative grid place-items-center">
                 <Icon className="size-[22px]" strokeWidth={active ? 2.5 : 2} />
-                {isGuest && id === 'stats' && (
+                {!isPremium && id === 'stats' && (
                   <span className="absolute -top-1.5 -right-2.5 grid size-4 place-items-center rounded-full bg-surface-solid" aria-label={t.shell.locked}>
                     <Lock className="size-2.5" strokeWidth={3} />
                   </span>

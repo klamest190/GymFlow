@@ -105,9 +105,9 @@ npm run build && npx cap sync ios
   löschen (der Login muss auch in Authentication → Nutzer weg sein).
 - [ ] Ein Sandbox-Kauf und „Käufe wiederherstellen“ auf einem echten Gerät.
 - [ ] 🔴 **Demo-Konto** für App Review, Zugangsdaten in die Review-Notizen. Notiz: „Tap ‚Als Gast
-  ausprobieren‘ to explore without an account. Premium is tied to the account so it follows the user to
-  every device; the app is fully usable for free. Delete account: Profile → Account.“ (Registrierung vor
-  einem Kauf ist ein bekannter Ablehnungsgrund nach 5.1.1, deshalb die Begründung.)
+  ausprobieren‘ to use the app without an account. Premium can be bought as a guest; creating an account later is
+  optional and takes the purchase along. Delete account: Profile → Account.“ (Registrierung vor einem
+  Kauf ist ein bekannter Ablehnungsgrund nach 5.1.1, deshalb kaufen Gäste seit 15.12.2026 ohne Konto.)
 - [ ] Build wählen → **Zur Prüfung einreichen** (meist 24–48 h).
 
 ## Später

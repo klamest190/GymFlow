@@ -1,23 +1,18 @@
-import { ChartNoAxesColumn, Cloud, Dumbbell, FileSpreadsheet, LayoutList, Palette, Sparkles, UserPlus, type LucideIcon } from 'lucide-react'
+import { ChartNoAxesColumn, Dumbbell, FileSpreadsheet, LayoutList, Palette, type LucideIcon } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react'
-import { useAuth, useSession } from '../../auth/authContext'
-import { Sheet } from '../../components/ui/Sheet'
+import { useSession } from '../../auth/authContext'
 import { EXERCISE_COUNT } from '../../data/exercises'
-import { FREE_EXERCISE_IDS } from '../../data/guest'
+import { FREE_EXERCISE_IDS, GUEST_UID } from '../../data/guest'
 import { useT, type Messages } from '../../i18n'
 import { setPremiumThemesAllowed } from '../../hooks/useUi'
 import { hasPremium, readLastEntitlement, rememberEntitlement } from '../../lib/plan'
-import { identifyStoreUser, watchStoreEntitlement } from '../../services/purchases'
-import { requestSignUp } from '../auth/signUpIntent'
+import { guestStoreEntitlement, identifyStoreUser, watchStoreEntitlement } from '../../services/purchases'
 import { Paywall } from './Paywall'
 import { isExerciseLockedFor, PlanGateContext, type LockedFeature, type PlanGate } from './planGate'
 
 const LOCKED_COUNT = EXERCISE_COUNT - FREE_EXERCISE_IDS.size
 
 type Unlock = { icon: LucideIcon; title: string; detail: string }
-
-/** What a free account adds to the guest mode. */
-const accountUnlocks = ({ unlocks: texts }: Messages['guest']): Unlock[] => [{ icon: Cloud, title: texts.sync, detail: texts.syncDetail }]
 
 /** What Premium adds, in the order one runs into it. */
 const premiumUnlocks = ({ unlocks: texts }: Messages['guest']): Unlock[] => [
@@ -46,8 +41,8 @@ const reasonFor = (feature: LockedFeature, texts: Messages['guest']) => {
 }
 
 /**
- * Provides the plan gate below the signed-in gate and owns the one upgrade sheet: for a guest
- * the way to an account, for a free account the paywall. Also follows the store entitlement.
+ * Provides the plan gate below the signed-in gate and owns the one paywall, for guests and free
+ * accounts alike. Also follows the store entitlement.
  */
 export function PlanGateProvider({ children }: { children: ReactNode }) {
   const { user, profile, isGuest, isAdmin } = useSession()
@@ -59,24 +54,34 @@ export function PlanGateProvider({ children }: { children: ReactNode }) {
 
   // The store's answer for this account; `null` while unknown (see lib/plan.ts).
   const [storeEntitlement, setStoreEntitlement] = useState<boolean | null>(null)
-  const [lastKnown, setLastKnown] = useState(() => readLastEntitlement(user.uid))
+  // A guest who just signed up brings the purchase along: the guest's last answer counts until the
+  // store has moved it, so nothing locks again in between.
+  const [lastKnown, setLastKnown] = useState(() => readLastEntitlement(user.uid) || readLastEntitlement(GUEST_UID))
   const applyEntitlement = useCallback(
     (entitled: boolean | null) => {
       setStoreEntitlement(entitled)
       if (entitled === null) return
       rememberEntitlement(user.uid, entitled)
+      // What the guest bought is the account's now; a later guest starts clean.
+      if (!isGuest) rememberEntitlement(GUEST_UID, false)
       setLastKnown(entitled)
     },
-    [user.uid],
+    [user.uid, isGuest],
   )
   useEffect(() => {
-    if (isGuest) return
     let active = true
-    identifyStoreUser(user.uid).then((entitled) => active && applyEntitlement(entitled))
-    const stop = watchStoreEntitlement((entitled) => active && applyEntitlement(entitled))
+    let stop: (() => void) | undefined
+    void (isGuest ? guestStoreEntitlement() : identifyStoreUser(user.uid)).then((entitled) => {
+      if (!active) return
+      applyEntitlement(entitled)
+      // Only now: before, the SDK may still report the customer that was signed in last. And for a
+      // guest only with an answer: without one it is not sure that customer is gone.
+      if (isGuest && entitled === null) return
+      stop = watchStoreEntitlement((next) => active && applyEntitlement(next))
+    })
     return () => {
       active = false
-      stop()
+      stop?.()
     }
   }, [user.uid, isGuest, applyEntitlement])
 
@@ -98,24 +103,12 @@ export function PlanGateProvider({ children }: { children: ReactNode }) {
   return (
     <PlanGateContext.Provider value={gate}>
       {children}
-      {isGuest ? (
-        <Sheet
-          open={feature !== null}
-          onClose={close}
-          title={t.guest.sheetTitle}
-          subtitle={shown ? reasonFor(shown, t.guest) : undefined}
-          footer={<UpgradeActions onStay={close} />}
-        >
-          <UnlockList />
-        </Sheet>
-      ) : (
-        <Paywall
-          open={feature !== null && !isPremium}
-          onClose={close}
-          reason={shown ? reasonFor(shown, t.guest) : undefined}
-          onEntitled={() => applyEntitlement(true)}
-        />
-      )}
+      <Paywall
+        open={feature !== null && !isPremium}
+        onClose={close}
+        reason={shown ? reasonFor(shown, t.guest) : undefined}
+        onEntitled={() => applyEntitlement(true)}
+      />
     </PlanGateContext.Provider>
   )
 }
@@ -145,50 +138,4 @@ function UnlockGroup({ title, items }: { title: string; items: Unlock[] }) {
 export function PremiumUnlocks() {
   const t = useT()
   return <UnlockGroup title={t.guest.premium} items={premiumUnlocks(t.guest)} />
-}
-
-/** What an account and Premium unlock, for a guest. */
-export function UnlockList() {
-  const t = useT()
-  return (
-    <div className="space-y-4">
-      <UnlockGroup title={t.guest.freeAccount} items={accountUnlocks(t.guest)} />
-      <PremiumUnlocks />
-      <p className="flex items-start gap-2 px-1 text-[13px] leading-relaxed text-muted">
-        <Sparkles className="mt-0.5 size-3.5 shrink-0" />
-        {t.guest.guestNote}
-      </p>
-    </div>
-  )
-}
-
-/** To the sign-up (the guest data moves into the new account), or carry on. */
-export function UpgradeActions({ onStay }: { onStay?: () => void }) {
-  const { signOut } = useAuth()
-  const t = useT()
-  const createAccount = () => {
-    requestSignUp()
-    void signOut()
-  }
-  return (
-    <div className="flex flex-col gap-2 sm:flex-row-reverse">
-      <button
-        type="button"
-        onClick={createAccount}
-        className="flex flex-1 items-center justify-center gap-2 rounded-xl bg-accent py-3.5 text-[16px] font-semibold text-accent-ink transition active:scale-[0.98]"
-      >
-        <UserPlus className="size-4.5" strokeWidth={2.5} />
-        {t.guest.createAccount}
-      </button>
-      {onStay && (
-        <button
-          type="button"
-          onClick={onStay}
-          className="flex-1 rounded-xl bg-sunken py-3.5 text-[16px] font-semibold transition hover:bg-surface-solid"
-        >
-          {t.guest.continueAsGuest}
-        </button>
-      )}
-    </div>
-  )
 }

@@ -25,14 +25,17 @@ paywall shows what the store returns, so nothing in the code changes with them.
 | Offering | any id, marked **Current**, packages `$rc_monthly`, `$rc_annual`, `$rc_lifetime` |
 | Key | `VITE_REVENUECAT_IOS_KEY=appl_…` in `.env.local` |
 
-The paywall orders the packages monthly → annual → lifetime by their package type, so the standard
-package ids matter; the product ids do not appear in the code.
+The paywall recommends the annual package and puts monthly and lifetime below it, by their package
+type (`lib/paywallOffer.ts`), so the standard package ids matter; the product ids do not appear in the code.
 
 ## Steps
 
 1. **App Store Connect → Apps → GymFlow → Monetization → Subscriptions**: a group `Premium`, in it
    the monthly and the annual subscription, each with price, German and English display name and
-   description, and a **review screenshot of the paywall**. Optionally under *In-App Purchases* the
+   description, and a **review screenshot of the paywall**. For a free trial, add an
+   **introductory offer** to the annual subscription (type *Free*, 1 week): the paywall then shows
+   "1 Woche gratis testen" to everyone who can still get it, without a change in the code.
+   Optionally under *In-App Purchases* the
    lifetime product as *Non-Consumable*. Status must reach *Ready to Submit*.
 2. Subscriptions need, in the App Store listing, links to the **terms of use** and the **privacy
    policy** (guideline 3.1.2): `https://gym-flow-alpha-six.vercel.app/terms.html` and
@@ -60,4 +63,7 @@ package ids matter; the product ids do not appear in the code.
 
 `lib/plan.ts`: admins always, an admin's manual grant (`users/{uid}.premium`), or the store
 entitlement `premium`, which RevenueCat caches on the device after `logIn(uid)` — so a purchase
-belongs to the account and survives restarts and being offline. Guests never have Premium.
+belongs to the account and survives restarts and being offline. A guest buys as RevenueCat's
+anonymous customer; `logIn` at sign-up takes the purchase along. Keep the restore behaviour on its
+default, **Transfer to new App User ID**: "Keep with original App User ID" would strand a guest's
+purchase.

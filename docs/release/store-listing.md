@@ -1,7 +1,7 @@
 # App Store listing
 
 The texts for App Store Connect, German (primary) and English. Every claim is
-checked against the app as of 2026-12-06: 36 exercises in the catalog, 8 of them
+checked against the app as of 2026-12-15: 36 exercises in the catalog, 19 of them
 free, Premium = all exercises, statistics, own templates and CSV export, as a
 subscription (monthly/yearly) and a lifetime purchase. If a feature changes, change it
 here too: App Review rejects a listing that promises more than the app does
@@ -55,7 +55,7 @@ FORTSCHRITT
 
 KOSTENLOS
 • Der komplette Tracker mit Pausen-Timer und Satz-Modus
-• 8 Grundübungen
+• 19 Übungen für den ganzen Körper
 • Synchronisierung über dein kostenloses Konto
 
 GYMFLOW PREMIUM
@@ -114,7 +114,7 @@ PROGRESS
 
 FREE
 • The complete tracker with rest timer and set mode
-• 8 essential exercises
+• 19 exercises for the whole body
 • Sync through your free account
 
 GYMFLOW PREMIUM
@@ -139,7 +139,7 @@ The first version of GymFlow.
 
 ## Review notes (App Review Information)
 
-Tap "Als Gast ausprobieren" / "Try it as a guest" to explore without an account. Premium
-is tied to the account so it follows the user to every device; the app is fully
-usable for free. Delete account: Profile → Account → Delete account.
+Tap "Als Gast ausprobieren" / "Try it as a guest" to use the app without an account. Premium
+can be bought as a guest (Profile → "Premium holen" / "Get Premium"); creating an
+account later is optional and takes the purchase along. Delete account: Profile → Account → Delete account.
 Demo account: _to be filled in_ (an account with Premium granted by the admin).

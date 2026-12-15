@@ -1,6 +1,6 @@
 import { Capacitor } from '@capacitor/core'
 import { Purchases, type CustomerInfo, type PurchasesOffering, type PurchasesPackage } from '@revenuecat/purchases-capacitor'
-import { purchaseFailureOf, type PurchaseFailure } from '../lib/purchaseOutcome'
+import { mayAdvertiseTrial, purchaseFailureOf, type PurchaseFailure } from '../lib/purchaseOutcome'
 
 // ─────────────────────────────────────────────────────────────────────────────
 // The store entitlement is what unlocks bought Premium on a device (lib/plan.ts).
@@ -72,10 +72,48 @@ function withTimeout<T>(promise: Promise<T>, ms: number): Promise<T> {
 export async function identifyStoreUser(uid: string): Promise<boolean | null> {
   if (!(await ensureConfigured())) return false
   try {
+    const boughtAsGuest = await guestHasEntitlement()
     const { customerInfo } = await withTimeout(Purchases.logIn({ appUserID: uid }), IDENTIFY_TIMEOUT_MS)
-    return isEntitled(customerInfo)
+    if (isEntitled(customerInfo)) return true
+    if (!boughtAsGuest) return false
+    // `logIn` merges the guest's purchase into a new customer, but not into one that had an
+    // anonymous id before. Sending the receipt again moves it.
+    await withTimeout(Purchases.syncPurchases(), IDENTIFY_TIMEOUT_MS)
+    const synced = await withTimeout(Purchases.getCustomerInfo(), IDENTIFY_TIMEOUT_MS)
+    return isEntitled(synced.customerInfo)
   } catch (error) {
     console.warn('[RevenueCat] identifyStoreUser failed:', error)
+    return null
+  }
+}
+
+/** Whether the anonymous customer (a guest) on this device holds Premium. */
+async function guestHasEntitlement(): Promise<boolean> {
+  try {
+    const { isAnonymous } = await Purchases.isAnonymous()
+    if (!isAnonymous) return false
+    const { customerInfo } = await withTimeout(Purchases.getCustomerInfo(), IDENTIFY_TIMEOUT_MS)
+    return isEntitled(customerInfo)
+  } catch {
+    return false
+  }
+}
+
+/**
+ * The entitlement of a guest: RevenueCat's anonymous customer on this device. Drops an account's
+ * identity first, so a guest never sees the Premium of the account that was signed in before.
+ * Same answers as `identifyStoreUser`.
+ */
+export async function guestStoreEntitlement(): Promise<boolean | null> {
+  if (!(await ensureConfigured())) return false
+  try {
+    await resetStoreUser()
+    const { isAnonymous } = await Purchases.isAnonymous()
+    if (!isAnonymous) return null
+    const { customerInfo } = await withTimeout(Purchases.getCustomerInfo(), IDENTIFY_TIMEOUT_MS)
+    return isEntitled(customerInfo)
+  } catch (error) {
+    console.warn('[RevenueCat] guestStoreEntitlement failed:', error)
     return null
   }
 }
@@ -119,6 +157,23 @@ export async function getOffering(): Promise<PurchasesOffering | null> {
   } catch (error) {
     console.warn('[RevenueCat] getOfferings failed:', error)
     return null
+  }
+}
+
+/**
+ * The products whose free trial this customer can still get. `introPrice` only says that the
+ * product has one: whoever used it before is charged at once. Any failure returns an empty set,
+ * so no trial is advertised and the price stands.
+ */
+export async function trialEligibleProductIds(packages: PurchasesPackage[]): Promise<ReadonlySet<string>> {
+  const ids = packages.filter((pkg) => pkg.product.introPrice).map((pkg) => pkg.product.identifier)
+  if (ids.length === 0 || !(await ensureConfigured())) return new Set()
+  try {
+    const eligibility = await Purchases.checkTrialOrIntroductoryPriceEligibility({ productIdentifiers: ids })
+    return new Set(ids.filter((id) => mayAdvertiseTrial(eligibility[id]?.status, Capacitor.getPlatform())))
+  } catch (error) {
+    console.warn('[RevenueCat] trial eligibility check failed:', error)
+    return new Set()
   }
 }
 

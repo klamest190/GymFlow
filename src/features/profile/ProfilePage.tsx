@@ -1,4 +1,4 @@
-import { KeyRound, LogIn, ShieldCheck, Trash2 } from 'lucide-react'
+import { KeyRound, ShieldCheck, Trash2, UserPlus } from 'lucide-react'
 import { useState } from 'react'
 import { useAuth, useSession } from '../../auth/authContext'
 import { authErrorMessage } from '../../auth/authErrors'
@@ -8,8 +8,8 @@ import { useToast } from '../../components/ui/toastContext'
 import { useBodyWeights } from '../../hooks/useData'
 import { useT } from '../../i18n'
 import { RoleBadge, UserAvatar } from '../admin/UserBadges'
+import { useCreateAccount } from '../auth/useCreateAccount'
 import { GamificationDashboard } from '../gamification/GamificationDashboard'
-import { usePlanGate } from '../plan/planGate'
 import { BodyWeightCard } from './BodyWeightCard'
 import { DeleteAccountRow, PlanCard, VerifyEmailBanner } from './AccountExtras'
 import { ActionRow, ProfileSection, SettingsList } from './ProfileCard'
@@ -37,7 +37,7 @@ export function ProfilePage() {
         {/* Who is signed in, on the ground; account actions come last, where they're found when needed. */}
         {isGuest ? <GuestIdentity /> : <Identity />}
         {!isGuest && <VerifyEmailBanner />}
-        {!isGuest && <PlanCard />}
+        <PlanCard />
 
         <GamificationDashboard />
         <BodyWeightCard entries={bodyWeights} />
@@ -84,10 +84,10 @@ function Identity() {
   )
 }
 
-/** The guest's identity: what the mode means, and the way to an account as the one yellow action. */
+/** The guest's identity: what the mode means, and the way to an account. Premium is the plan card's. */
 function GuestIdentity() {
   const { profile } = useSession()
-  const gate = usePlanGate()
+  const createAccount = useCreateAccount()
   const t = useT()
   return (
     <section className="px-1 pb-2">
@@ -100,11 +100,11 @@ function GuestIdentity() {
       </div>
       <button
         type="button"
-        onClick={() => gate.showUpgrade({ kind: 'all' })}
-        className="mt-4 flex w-full items-center justify-center gap-2 rounded-xl bg-accent py-3 text-[15px] font-semibold text-accent-ink transition active:scale-[0.98]"
+        onClick={createAccount}
+        className="mt-4 flex w-full items-center justify-center gap-2 rounded-xl bg-sunken py-3 text-[15px] font-semibold transition hover:bg-surface-solid active:scale-[0.98]"
       >
-        <LogIn className="size-4.5" strokeWidth={2.5} />
-        {t.profile.unlockAll}
+        <UserPlus className="size-4.5" strokeWidth={2.5} />
+        {t.guest.createAccount}
       </button>
     </section>
   )

@@ -1,4 +1,5 @@
 import { define } from '../define'
+import type { TrialUnit } from '../../lib/paywallOffer'
 
 /** Premium and the paywall. */
 export const plan = define(
@@ -7,9 +8,14 @@ export const plan = define(
     perMonth: 'Monatlich',
     perYear: 'Jährlich',
     lifetime: 'Einmalig, für immer',
+    trial: (count: number, unit: TrialUnit) => {
+      const [one, many] = { DAY: ['Tag', 'Tage'], WEEK: ['Woche', 'Wochen'], MONTH: ['Monat', 'Monate'], YEAR: ['Jahr', 'Jahre'] }[unit]
+      return `${count} ${count === 1 ? one : many} gratis testen`
+    },
+    saving: (percent: number) => `${percent} % günstiger als monatlich`,
+    guestPurchase: 'Du brauchst kein Konto. Premium gilt auf diesem Gerät und zieht mit um, wenn du später eins anlegst.',
+    guestAccount: 'Mit einem kostenlosen Konto ist dein Training in der Cloud gesichert, auf Handy und Rechner.',
     other: 'Premium',
-    buy: (price: string) => `Für ${price} freischalten`,
-    buying: 'Kauf läuft …',
     restore: 'Käufe wiederherstellen',
     restoring: 'Wird geprüft …',
     restored: 'Premium ist wieder aktiv.',
@@ -28,6 +34,7 @@ export const plan = define(
     activeAdmin: 'Premium, als Admin inklusive',
     free: 'Kostenloser Plan',
     freeText: (free: number, total: number) => `${free} von ${total} Übungen und der Tracker, gesichert in der Cloud.`,
+    freeTextGuest: (free: number, total: number) => `${free} von ${total} Übungen und der Tracker.`,
     getPremium: 'Premium holen',
     manage: 'Abo verwalten',
     failures: {
@@ -44,9 +51,14 @@ export const plan = define(
     perMonth: 'Monthly',
     perYear: 'Yearly',
     lifetime: 'One-time, forever',
+    trial: (count: number, unit: TrialUnit) => {
+      const word = { DAY: 'day', WEEK: 'week', MONTH: 'month', YEAR: 'year' }[unit]
+      return `Try ${count} ${count === 1 ? word : `${word}s`} for free`
+    },
+    saving: (percent: number) => `${percent}% less than monthly`,
+    guestPurchase: 'No account needed. Premium applies on this device and moves along if you create one later.',
+    guestAccount: 'A free account backs up your training in the cloud, on phone and computer.',
     other: 'Premium',
-    buy: (price: string) => `Unlock for ${price}`,
-    buying: 'Purchasing …',
     restore: 'Restore purchases',
     restoring: 'Checking …',
     restored: 'Premium is active again.',
@@ -65,6 +77,7 @@ export const plan = define(
     activeAdmin: 'Premium, included as admin',
     free: 'Free plan',
     freeText: (free: number, total: number) => `${free} of ${total} exercises and the tracker, backed up in the cloud.`,
+    freeTextGuest: (free: number, total: number) => `${free} of ${total} exercises and the tracker.`,
     getPremium: 'Get Premium',
     manage: 'Manage subscription',
     failures: {

@@ -15,7 +15,7 @@ export interface PlanGate {
   isPremium: boolean
   /** Locked on the free plan: everything outside FREE_EXERCISE_IDS. */
   isLocked(exerciseId: string): boolean
-  /** Guests: what an account and Premium add, with the way to sign up. Free accounts: the paywall. */
+  /** Opens the paywall, for guests and free accounts alike. */
   showUpgrade(feature: LockedFeature): void
 }
 

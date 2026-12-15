@@ -8,8 +8,10 @@ describe('hasPremium', () => {
   it('comes from the store entitlement', () => expect(hasPremium({ ...base, storeEntitlement: true })).toBe(true))
   it('comes from an admin grant', () => expect(hasPremium({ ...base, grantedPremium: true })).toBe(true))
   it('is always on for admins', () => expect(hasPremium({ ...base, isAdmin: true })).toBe(true))
-  it('is never on for guests', () =>
-    expect(hasPremium({ ...base, isGuest: true, grantedPremium: true, storeEntitlement: true, lastKnownEntitlement: true })).toBe(false))
+  it('is on for a guest who bought it, and by nothing else', () => {
+    expect(hasPremium({ ...base, isGuest: true, storeEntitlement: true })).toBe(true)
+    expect(hasPremium({ ...base, isGuest: true, isAdmin: true, grantedPremium: true })).toBe(false)
+  })
   it('keeps the last known entitlement while the store has no answer', () => {
     expect(hasPremium({ ...base, storeEntitlement: null, lastKnownEntitlement: true })).toBe(true)
     expect(hasPremium({ ...base, storeEntitlement: null, lastKnownEntitlement: false })).toBe(false)

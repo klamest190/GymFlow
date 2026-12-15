@@ -38,3 +38,16 @@ export function purchaseFailureOf(error: unknown): PurchaseFailure {
   if (typeof code === 'string' || typeof code === 'number') return FAILURE_BY_CODE[String(code)] ?? 'failed'
   return 'failed'
 }
+
+/**
+ * The intro-eligibility answers that allow advertising a free trial.
+ *
+ * `INTRO_ELIGIBILITY_STATUS` by value: 0 unknown, 1 ineligible, 2 eligible, 3 no intro offer. Only
+ * a definite "eligible" counts on iOS: a "7 days free" label for someone who already used the
+ * trial would be a promise the store does not keep. Android always answers "unknown" (Google only
+ * hands out offers the customer can get), so there it keeps the label.
+ */
+export function mayAdvertiseTrial(status: number | undefined, platform: string): boolean {
+  if (status === 2) return true
+  return platform !== 'ios' && (status === undefined || status === 0)
+}

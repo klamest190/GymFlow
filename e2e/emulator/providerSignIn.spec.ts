@@ -72,7 +72,6 @@ test('a guest signs up with Apple, and the training moves into the account', asy
 
   // The way to an account from guest mode: the profile, then the sign-up screen.
   await page.getByRole('main').getByRole('button', { name: 'Profil', exact: true }).click()
-  await page.getByRole('button', { name: 'Alles freischalten' }).click()
   await page.getByRole('button', { name: 'Konto anlegen' }).first().click()
   await signInThroughProvider(page, 'Mit Apple fortfahren', email, 'Ben Becker')
   await skipTour(page).catch(() => {})

@@ -78,9 +78,9 @@ export function VerifyEmailBanner() {
   )
 }
 
-/** The plan of an account: free with the way to Premium, or Premium and where it comes from. */
+/** The plan of an account or a guest: free with the way to Premium, or Premium and where it comes from. */
 export function PlanCard() {
-  const { profile, isAdmin } = useSession()
+  const { profile, isAdmin, isGuest } = useSession()
   const gate = usePlanGate()
   const t = useT()
   const [manageUrl, setManageUrl] = useState<string | null>(null)
@@ -98,7 +98,7 @@ export function PlanCard() {
     return (
       <section className="glass rounded-3xl p-5" data-testid="plan-card">
         <p className="text-[13px] font-semibold uppercase tracking-wide text-muted">{t.plan.free}</p>
-        <p className="mt-1 text-[15px]">{t.plan.freeText(FREE_EXERCISE_IDS.size, EXERCISE_COUNT)}</p>
+        <p className="mt-1 text-[15px]">{(isGuest ? t.plan.freeTextGuest : t.plan.freeText)(FREE_EXERCISE_IDS.size, EXERCISE_COUNT)}</p>
         <button
           type="button"
           onClick={() => gate.showUpgrade({ kind: 'all' })}

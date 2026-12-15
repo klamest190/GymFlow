@@ -16,7 +16,7 @@ test('a guest can train with the free exercises, the rest stays locked', async (
   await page.getByRole('button', { name: 'Satz 1 abhaken' }).click()
   await expect(page.getByRole('button', { name: /^Satz 1 bearbeiten/ })).toBeVisible()
 
-  // Statistics explain what an account unlocks.
+  // Statistics explain what Premium unlocks.
   await page.getByRole('navigation').getByRole('button', { name: /Statistik/ }).click()
   await expect(page.getByText('Dein Fortschritt auf einen Blick')).toBeVisible()
   await expect(page.getByRole('navigation').getByRole('button', { name: 'Admin' })).toBeHidden()

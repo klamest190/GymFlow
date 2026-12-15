@@ -1,5 +1,5 @@
 import { Lock, Sparkles } from 'lucide-react'
-import { PremiumUnlocks, UnlockList, UpgradeActions } from './PlanGateProvider'
+import { PremiumUnlocks } from './PlanGateProvider'
 import { usePlanGate } from './planGate'
 import { useT } from '../../i18n'
 import { PageTitle } from '../../components/layout/PageTitle'
@@ -37,24 +37,17 @@ export function LockedStats() {
         </div>
       </section>
 
-      {gate.isGuest ? (
-        <div className="mt-4 space-y-4">
-          <UnlockList />
-          <UpgradeActions />
-        </div>
-      ) : (
-        <div className="mt-4 space-y-4">
-          <PremiumUnlocks />
-          <button
-            type="button"
-            onClick={() => gate.showUpgrade({ kind: 'stats' })}
-            className="flex w-full items-center justify-center gap-2 rounded-xl bg-accent py-3.5 text-[16px] font-semibold text-accent-ink transition active:scale-[0.98]"
-          >
-            <Sparkles className="size-4.5" strokeWidth={2.5} />
-            {t.plan.getPremium}
-          </button>
-        </div>
-      )}
+      <div className="mt-4 space-y-4">
+        <PremiumUnlocks />
+        <button
+          type="button"
+          onClick={() => gate.showUpgrade({ kind: 'stats' })}
+          className="flex w-full items-center justify-center gap-2 rounded-xl bg-accent py-3.5 text-[16px] font-semibold text-accent-ink transition active:scale-[0.98]"
+        >
+          <Sparkles className="size-4.5" strokeWidth={2.5} />
+          {t.plan.getPremium}
+        </button>
+      </div>
     </div>
   )
 }

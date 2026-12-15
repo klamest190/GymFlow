@@ -2,7 +2,8 @@
  * Who has Premium (journalapp ADR 0005, "Premium from the entitlement on the device"):
  * - an admin (always), or an account an admin granted Premium (`users/{uid}.premium`), or
  * - the store entitlement RevenueCat reports on this device (bought in the iOS/Android app).
- * Guests never: they have no account a purchase could belong to.
+ * The store entitlement counts for guests too (since 2026-12-15): they buy without an account, and
+ * signing up takes the purchase along (`identifyStoreUser`).
  *
  * `storeEntitlement` is `null` while unknown (offline, SDK slow); the last known answer for this
  * account is used then, so nothing bought is taken away by a bad connection.
@@ -16,8 +17,8 @@ export interface PlanInput {
 }
 
 export function hasPremium({ isGuest, isAdmin, grantedPremium, storeEntitlement, lastKnownEntitlement }: PlanInput): boolean {
-  if (isGuest) return false
-  if (isAdmin || grantedPremium) return true
+  // A guest's profile lives in localStorage, so nothing in it can grant Premium.
+  if (!isGuest && (isAdmin || grantedPremium)) return true
   return storeEntitlement ?? lastKnownEntitlement
 }
 

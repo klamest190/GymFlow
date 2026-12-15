@@ -27,9 +27,11 @@ test('a guest creates an account, keeps the training and meets the paywall', asy
   await addExercises(page, EMPTY_DAY, ['Bizeps Curls'])
   await page.getByRole('button', { name: 'Satz 1 abhaken' }).click()
 
-  // The locked stats lead to an account; the login screen opens on the sign-up form.
+  // The locked stats open the paywall for a guest too, with the account as an offer in it; the
+  // login screen then opens on the sign-up form.
   await page.getByRole('navigation').getByRole('button', { name: /Statistik/ }).click()
-  await page.getByRole('button', { name: 'Konto anlegen' }).click()
+  await page.getByRole('button', { name: 'Premium holen' }).click()
+  await page.getByRole('dialog', { name: 'GymFlow Premium' }).getByRole('button', { name: 'Konto anlegen' }).click()
   await expect(page.getByRole('heading', { name: 'Konto anlegen', level: 1 })).toBeVisible()
   await expect(page.getByText('Was du als Gast eingetragen hast, kommt mit in dein Konto.')).toBeVisible()
   // The username is suggested from the name.

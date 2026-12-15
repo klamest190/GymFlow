@@ -143,6 +143,9 @@ for (const locale of ['de', 'en'] as const) {
     await page.keyboard.press('Escape')
 
     await nav.getByRole('button', { name: t.exercises }).click()
+    // The page is loaded on demand: without waiting for it, the picture was an empty page.
+    await expect(page.getByRole('heading', { name: t.exercises, level: 1 })).toBeVisible()
+    await expect(page.getByRole('main').locator('h3').first()).toBeVisible()
     await shoot(page, locale, '03-exercises')
 
     await nav.getByRole('button', { name: t.stats }).click()
